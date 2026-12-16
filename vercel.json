@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-MCB-AI", "value": "server" }
+      ]
+    }
+  ],
+  "functions": {
+    "api/gemini.js": { "maxDuration": 30 }
+  }
+}
