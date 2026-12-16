@@ -1,0 +1,15 @@
+# 절대 올리면 안 되는 파일 (Gemini API 키가 들어 있는 파일)
+.env
+.env.local
+.env.*.local
+
+# 실행/빌드 부산물
+node_modules/
+.vercel/
+__pycache__/
+*.pyc
+*.log
+
+# 운영체제
+.DS_Store
+Thumbs.db
