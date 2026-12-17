@@ -944,7 +944,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // 궁수의전설2 느낌의 부드러운 모바일 3D — 필름 톤 매핑 + 환경 반사
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.94;
+renderer.toneMappingExposure = 1.02;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#7ec4cf');
@@ -952,7 +952,7 @@ scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
 const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.42);
-const dirLight = new THREE.DirectionalLight('#fff2cf', 1.05);
+const dirLight = new THREE.DirectionalLight('#fff2cf', 1.2);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -1151,6 +1151,7 @@ function makeFloorTexture(b) {
     }
   }
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(ARENA_HALF / 2.2, ARENA_HALF / 2.2);
   tex.anisotropy = 4;
@@ -1508,16 +1509,16 @@ function placeObstacles(cfg, b) {
         const base = makePart(GEO.ico, ob.col, { rough: 0.35, emissive: ob.emissive, emi: 0.9, opacity: 0.92 });
         base.scale.set(ob.w * 0.5, ob.h * 0.5, ob.d * 0.5);
         base.position.y = ob.h * 0.5;
-        const c2 = makePart(GEO.coneHi, ob.col, { emissive: ob.emissive, emi: 1.4, rough: 0.25 });
-        c2.scale.set(0.42, 1.15, 0.42);
-        c2.position.y = ob.h + 0.45;
+        const c2 = makePart(GEO.coneHi, ob.col, { emissive: ob.emissive, emi: 0.85, rough: 0.25 });
+        c2.scale.set(0.34, 0.88, 0.34);
+        c2.position.y = ob.h + 0.28;
         const c3 = makePart(GEO.coneHi, ob.col, { emissive: ob.emissive, emi: 1.2, rough: 0.25 });
-        c3.scale.set(0.24, 0.7, 0.24);
+        c3.scale.set(0.2, 0.55, 0.2);
         c3.position.set(0.32, ob.h * 0.7, 0.1);
         c3.rotation.z = -0.3;
         grp.add(base, c2, c3);
-        const g2 = makeGlow(ob.emissive || ob.col, ob.w * 2.6, 0.45);
-        g2.position.y = ob.h + 0.3;
+        const g2 = makeGlow(ob.emissive || ob.col, ob.w * 1.7, 0.26);
+        g2.position.y = ob.h + 0.15;
         grp.add(g2);
       } else {
         const block = makePart(GEO.ico, ob.col, { rough: 0.95, flat: true });
