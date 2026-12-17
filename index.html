@@ -920,8 +920,8 @@ scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
-const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.52);
-const dirLight = new THREE.DirectionalLight('#fff2cf', 0.92);
+const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.6);
+const dirLight = new THREE.DirectionalLight('#fff2cf', 1.0);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -1379,7 +1379,7 @@ function makeArcherMesh(starterColor, weaponId) {
     rig['leg' + side] = hip;
   });
 
-  const torso = boxPart(0.54, 0.5, 0.34, '#2f6f45', 0, 0.76, 0);
+  const torso = boxPart(0.54, 0.5, 0.34, '#3f9a5c', 0, 0.76, 0);
   const belt = boxPart(0.56, 0.1, 0.36, '#96562a', 0, 0.53, 0);
   const chest = boxPart(0.36, 0.24, 0.06, '#7be0b0', 0, 0.86, 0.18, { emissive: '#2f8a4b', emi: 0.35 });
   g.add(torso, belt, chest);
@@ -1395,8 +1395,8 @@ function makeArcherMesh(starterColor, weaponId) {
 
   // 머리 + 후드
   const head = boxPart(0.4, 0.4, 0.4, '#f2c9a0', 0, 1.2, 0);
-  const hood = boxPart(0.5, 0.34, 0.5, '#2b5f3d', 0, 1.42, -0.02);
-  const hoodBack = boxPart(0.5, 0.3, 0.2, '#24502f', 0, 1.3, -0.2);
+  const hood = boxPart(0.5, 0.34, 0.5, '#3f8f55', 0, 1.42, -0.02);
+  const hoodBack = boxPart(0.5, 0.3, 0.2, '#2f7043', 0, 1.3, -0.2);
   g.add(head, hood, hoodBack);
   const eyeL = boxPart(0.07, 0.09, 0.04, '#6be3f0', -0.1, 1.21, 0.21, { emissive: '#6be3f0', emi: 1.2 });
   const eyeR = boxPart(0.07, 0.09, 0.04, '#6be3f0', 0.1, 1.21, 0.21, { emissive: '#6be3f0', emi: 1.2 });
@@ -1468,6 +1468,11 @@ function makeArcherMesh(starterColor, weaponId) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
   g.add(shadow);
+
+  // 영웅을 비추는 따뜻한 불빛 (어두운 바닥에서도 잘 보이게)
+  const heroLight = new THREE.PointLight('#ffe6b8', 0.85, 7.5, 2);
+  heroLight.position.set(0, 1.5, 0.4);
+  g.add(heroLight);
 
   g.userData.rig = rig;
   return g;
