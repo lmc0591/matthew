@@ -347,12 +347,100 @@ function persistSave() {
 let Save = loadSave();
 let audioCtx = null;
 
+/* =========================================================================
+   효과음 엔진 — 외부 오디오 파일 없이 Web Audio로 합성
+   (톤 + 노이즈를 짧게 겹쳐 액션마다 다른 질감을 만들고, 마스터 게인과
+    리미터로 여러 발이 겹쳐도 찢어지지 않게 누른다)
+   ========================================================================= */
+const SFX = { master: null, noise: null, lastAt: Object.create(null), voices: 0 };
+
+/* 효과음별 최소 재생 간격(초) — 연사·다중 타격이 겹쳐도 귀 아프지 않게 */
+const SFX_CD = {
+  shoot: 0.05, enemyHit: 0.04, crit: 0.06, kill: 0.04, bossKill: 0.5,
+  dash: 0.14, burst: 0.2, burst_fire: 0.2, burst_ice: 0.2, burst_earth: 0.2,
+  chain: 0.07, explode: 0.06, orb: 0.1,
+  hit: 0.15, hazard_lava: 0.34, hazard_water: 0.5, hazard_poison: 0.42, shield: 0.14,
+  exp: 0.06, levelup: 0.35, skillPick: 0.1, clear: 0.8, fail: 0.8,
+  buy: 0.12, tap: 0.035
+};
+
+function ensureSfxBus() {
+  if (!audioCtx) return null;
+  if (!SFX.master) {
+    const g = audioCtx.createGain();
+    g.gain.value = 0.9;
+    try {
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 22;
+      comp.ratio.value = 9;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.16;
+      g.connect(comp);
+      comp.connect(audioCtx.destination);
+    } catch (e) {
+      g.connect(audioCtx.destination);
+    }
+    SFX.master = g;
+  }
+  if (!SFX.noise) {
+    const len = Math.max(1, Math.floor(audioCtx.sampleRate * 0.6));
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    SFX.noise = buf;
+  }
+  return SFX.master;
+}
+
+function sfxTone(t0, o) {
+  if (!audioCtx || !SFX.master) return;
+  const dur = Math.max(0.03, o.dur || 0.1);
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(Math.max(20, o.f0 || 440), t0);
+  if (o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + dur);
+  const peak = Math.max(0.0005, o.gain == null ? 0.06 : o.gain);
+  const atk = Math.min(dur * 0.4, o.attack || 0.012);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g);
+  g.connect(SFX.master);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.03);
+}
+
+function sfxNoise(t0, o) {
+  if (!audioCtx || !SFX.master || !SFX.noise) return;
+  const dur = Math.max(0.03, o.dur || 0.1);
+  const src = audioCtx.createBufferSource();
+  src.buffer = SFX.noise;
+  const flt = audioCtx.createBiquadFilter();
+  flt.type = o.filter || 'bandpass';
+  flt.frequency.setValueAtTime(Math.max(40, o.f0 || 1200), t0);
+  if (o.f1) flt.frequency.exponentialRampToValueAtTime(Math.max(40, o.f1), t0 + dur);
+  flt.Q.value = o.q == null ? 1 : o.q;
+  const g = audioCtx.createGain();
+  const peak = Math.max(0.0005, o.gain == null ? 0.05 : o.gain);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(dur * 0.5, o.attack || 0.01));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(flt);
+  flt.connect(g);
+  g.connect(SFX.master);
+  src.start(t0);
+  src.stop(t0 + dur + 0.03);
+}
+
 function unlockAudio() {
   if (!Save.soundOn) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC && !audioCtx) audioCtx = new AC();
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx) ensureSfxBus();
     const bgm = document.getElementById('bgmWorld');
     if (bgm && bgm.paused) bgm.play().catch(() => {});
   } catch (e) {}
@@ -365,55 +453,185 @@ function syncSoundButton() {
   else if (Save.soundOn && audioCtx && bgm && bgm.paused) bgm.play().catch(() => {});
 }
 function sfx(type) {
-  if (!Save.soundOn || !audioCtx) return;
+  if (!Save.soundOn) return;
+  if (type === 'level') type = 'levelup';
+  if (type === 'ehit') type = 'enemyHit';
+  if (type === 'hurt') type = 'hit';
+  const cd = SFX_CD[type] == null ? 0.04 : SFX_CD[type];
+  const nowS = performance.now() / 1000;
+  if (nowS - (SFX.lastAt[type] || -99) < cd) return;
+  SFX.lastAt[type] = nowS;
+  if (!audioCtx) unlockAudio();
+  if (!audioCtx || !ensureSfxBus()) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  if (SFX.voices > 18) return;
+  const t0 = audioCtx.currentTime + 0.002;
+  let dur = 0.12;
   try {
-    const t = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    if (type === 'shoot') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(560, t);
-      osc.frequency.exponentialRampToValueAtTime(210, t + 0.075);
-      gain.gain.setValueAtTime(0.05, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-    } else if (type === 'hit') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, t);
-      osc.frequency.exponentialRampToValueAtTime(75, t + 0.11);
-      gain.gain.setValueAtTime(0.06, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    } else if (type === 'clear') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(523.25, t);
-      osc.frequency.setValueAtTime(659.25, t + 0.1);
-      osc.frequency.setValueAtTime(783.99, t + 0.2);
-      osc.frequency.setValueAtTime(1046.5, t + 0.3);
-      gain.gain.setValueAtTime(0.08, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-    } else if (type === 'fail') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(260, t);
-      osc.frequency.exponentialRampToValueAtTime(90, t + 0.28);
-      gain.gain.setValueAtTime(0.07, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-    } else if (type === 'level') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, t);
-      osc.frequency.setValueAtTime(880, t + 0.09);
-      osc.frequency.setValueAtTime(1320, t + 0.18);
-      gain.gain.setValueAtTime(0.07, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-    } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(480, t);
-      gain.gain.setValueAtTime(0.04, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    switch (type) {
+      /* 기본 공격 발사 — 가볍게 튀는 큐브탄 */
+      case 'shoot':
+        sfxTone(t0, { type: 'triangle', f0: 900, f1: 330, dur: 0.07, gain: 0.05 });
+        sfxNoise(t0, { dur: 0.045, gain: 0.026, f0: 2800, f1: 1100, q: 0.9 });
+        dur = 0.09;
+        break;
+      /* 적 타격 — 묵직한 큐브 타격 */
+      case 'enemyHit':
+        sfxNoise(t0, { dur: 0.07, gain: 0.048, f0: 1500, f1: 460, q: 0.7 });
+        sfxTone(t0, { type: 'square', f0: 210, f1: 92, dur: 0.07, gain: 0.042 });
+        dur = 0.09;
+        break;
+      /* 치명타 — 더 날카롭고 맑은 크리티컬 */
+      case 'crit':
+        sfxTone(t0, { type: 'square', f0: 1240, f1: 2150, dur: 0.07, gain: 0.042 });
+        sfxTone(t0 + 0.02, { type: 'triangle', f0: 2500, f1: 3300, dur: 0.1, gain: 0.028 });
+        sfxNoise(t0, { dur: 0.09, gain: 0.04, f0: 3400, f1: 1300, q: 1.3 });
+        dur = 0.12;
+        break;
+      /* 처치 — 팡 하고 터지듯 사라지는 소리 */
+      case 'kill':
+        sfxTone(t0, { type: 'triangle', f0: 580, f1: 130, dur: 0.18, gain: 0.065 });
+        sfxTone(t0, { type: 'sine', f0: 190, f1: 62, dur: 0.16, gain: 0.05 });
+        sfxNoise(t0, { dur: 0.15, gain: 0.042, f0: 1900, f1: 340, q: 0.8 });
+        dur = 0.2;
+        break;
+      /* 보스 처치 — 웅장한 팡파르 */
+      case 'bossKill':
+        sfxTone(t0, { type: 'sine', f0: 130, f1: 34, dur: 0.75, gain: 0.15 });
+        sfxNoise(t0, { dur: 0.65, gain: 0.1, f0: 1500, f1: 110, q: 0.5, filter: 'lowpass' });
+        [0, 0.09, 0.19, 0.31].forEach((d, i) => {
+          const f = 523.25 * Math.pow(1.26, i);
+          sfxTone(t0 + d, { type: 'triangle', f0: f, f1: f * 1.02, dur: 0.26, gain: 0.045 });
+        });
+        dur = 0.85;
+        break;
+      /* 대시 회피 — 바람 가르는 소리 */
+      case 'dash':
+        sfxNoise(t0, { dur: 0.22, gain: 0.085, f0: 420, f1: 2400, q: 0.7, attack: 0.03 });
+        sfxTone(t0, { type: 'sine', f0: 240, f1: 660, dur: 0.18, gain: 0.028 });
+        dur = 0.24;
+        break;
+      /* 필살기 — 계열별 색깔 */
+      case 'burst_fire':
+      case 'burst':
+        sfxTone(t0, { type: 'sine', f0: 180, f1: 42, dur: 0.45, gain: 0.14 });
+        sfxNoise(t0, { dur: 0.42, gain: 0.12, f0: 1700, f1: 160, q: 0.4, filter: 'lowpass', attack: 0.012 });
+        sfxNoise(t0 + 0.05, { dur: 0.3, gain: 0.05, f0: 3200, f1: 900, q: 0.9 });
+        dur = 0.5;
+        break;
+      case 'burst_ice':
+        [0, 0.06, 0.12].forEach((d, i) => {
+          sfxTone(t0 + d, { type: 'triangle', f0: 1900 + i * 420, f1: 2700 + i * 320, dur: 0.2, gain: 0.042 });
+        });
+        sfxNoise(t0, { dur: 0.36, gain: 0.06, f0: 5200, f1: 2200, q: 1.4, filter: 'highpass' });
+        sfxTone(t0, { type: 'sine', f0: 320, f1: 120, dur: 0.3, gain: 0.05 });
+        dur = 0.4;
+        break;
+      case 'burst_earth':
+        sfxTone(t0, { type: 'sine', f0: 95, f1: 34, dur: 0.5, gain: 0.16 });
+        sfxNoise(t0, { dur: 0.4, gain: 0.1, f0: 700, f1: 90, q: 0.4, filter: 'lowpass' });
+        sfxTone(t0 + 0.03, { type: 'square', f0: 150, f1: 60, dur: 0.2, gain: 0.035 });
+        dur = 0.5;
+        break;
+      /* 번개 연쇄 — 짜지직 */
+      case 'chain':
+        for (let i = 0; i < 3; i++) {
+          const f = 1100 + Math.random() * 900;
+          sfxTone(t0 + i * 0.045, { type: 'square', f0: f, f1: f * 0.6, dur: 0.07, gain: 0.032 });
+          sfxNoise(t0 + i * 0.045, { dur: 0.05, gain: 0.026, f0: 4200, f1: 2000, q: 1.5 });
+        }
+        dur = 0.2;
+        break;
+      /* 폭발탄 */
+      case 'explode':
+        sfxTone(t0, { type: 'sine', f0: 150, f1: 44, dur: 0.3, gain: 0.11 });
+        sfxNoise(t0, { dur: 0.28, gain: 0.08, f0: 1400, f1: 200, q: 0.5, filter: 'lowpass' });
+        dur = 0.3;
+        break;
+      /* 회전 오브 타격 — 금속성 팅 */
+      case 'orb':
+        sfxTone(t0, { type: 'triangle', f0: 1480, f1: 1180, dur: 0.09, gain: 0.028 });
+        sfxNoise(t0, { dur: 0.06, gain: 0.022, f0: 3200, q: 2 });
+        dur = 0.1;
+        break;
+      /* 플레이어 피격 */
+      case 'hit':
+        sfxTone(t0, { type: 'sawtooth', f0: 260, f1: 80, dur: 0.18, gain: 0.085 });
+        sfxNoise(t0, { dur: 0.12, gain: 0.06, f0: 900, f1: 200, q: 0.6, filter: 'lowpass' });
+        dur = 0.2;
+        break;
+      /* 장판 피해 — 용암 지글지글 */
+      case 'hazard_lava':
+        sfxNoise(t0, { dur: 0.3, gain: 0.045, f0: 2600, f1: 1700, q: 0.9, attack: 0.02 });
+        sfxTone(t0, { type: 'sawtooth', f0: 150, f1: 70, dur: 0.2, gain: 0.032 });
+        dur = 0.32;
+        break;
+      /* 장판 피해 — 차가운 물 */
+      case 'hazard_water':
+        sfxNoise(t0, { dur: 0.3, gain: 0.055, f0: 3200, f1: 700, q: 0.6, filter: 'highpass' });
+        sfxTone(t0, { type: 'sine', f0: 700, f1: 240, dur: 0.25, gain: 0.038 });
+        dur = 0.32;
+        break;
+      /* 장판 피해 — 독 거품 */
+      case 'hazard_poison':
+        for (let i = 0; i < 4; i++) {
+          const f = 180 + Math.random() * 260;
+          sfxTone(t0 + i * 0.055, { type: 'sine', f0: f, f1: f * 1.7, dur: 0.06, gain: 0.045 });
+        }
+        dur = 0.3;
+        break;
+      /* 보호막 흡수 */
+      case 'shield':
+        sfxTone(t0, { type: 'sine', f0: 900, f1: 1500, dur: 0.12, gain: 0.045 });
+        sfxNoise(t0, { dur: 0.14, gain: 0.032, f0: 3800, f1: 2400, q: 1.6, filter: 'highpass' });
+        dur = 0.15;
+        break;
+      /* EXP 구슬 흡수 — 짧고 맑은 딩 */
+      case 'exp':
+        sfxTone(t0, { type: 'sine', f0: 1320, f1: 1980, dur: 0.08, gain: 0.032 });
+        dur = 0.09;
+        break;
+      /* 레벨업 팡파르 */
+      case 'levelup':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          sfxTone(t0 + i * 0.075, { type: 'triangle', f0: f, dur: 0.24, gain: 0.055 });
+          sfxTone(t0 + i * 0.075, { type: 'sine', f0: f * 2, dur: 0.18, gain: 0.022 });
+        });
+        dur = 0.6;
+        break;
+      /* 스킬 카드 선택 */
+      case 'skillPick':
+        sfxTone(t0, { type: 'triangle', f0: 988, dur: 0.08, gain: 0.045 });
+        sfxTone(t0 + 0.07, { type: 'triangle', f0: 1318, dur: 0.14, gain: 0.045 });
+        dur = 0.24;
+        break;
+      /* 스테이지 클리어 */
+      case 'clear':
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          sfxTone(t0 + i * 0.09, { type: 'triangle', f0: f, dur: 0.3, gain: 0.055 });
+        });
+        sfxNoise(t0 + 0.3, { dur: 0.5, gain: 0.025, f0: 6000, f1: 3000, q: 1.2, filter: 'highpass' });
+        dur = 0.85;
+        break;
+      /* 실패 */
+      case 'fail':
+        sfxTone(t0, { type: 'sawtooth', f0: 300, f1: 60, dur: 0.5, gain: 0.085 });
+        sfxTone(t0 + 0.12, { type: 'triangle', f0: 220, f1: 70, dur: 0.42, gain: 0.045 });
+        dur = 0.6;
+        break;
+      /* 상점 구매 — 동전 소리 */
+      case 'buy':
+        sfxTone(t0, { type: 'sine', f0: 1568, dur: 0.08, gain: 0.045 });
+        sfxTone(t0 + 0.06, { type: 'sine', f0: 2093, dur: 0.12, gain: 0.045 });
+        dur = 0.2;
+        break;
+      default:
+        sfxTone(t0, { type: 'sine', f0: 520, f1: 400, dur: 0.05, gain: 0.028 });
+        dur = 0.07;
     }
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(t);
-    osc.stop(t + 0.48);
   } catch (e) {}
+  SFX.voices += 1;
+  setTimeout(() => { SFX.voices = Math.max(0, SFX.voices - 1); }, Math.max(70, dur * 1000 + 40));
 }
 
 function toast(msg) {
@@ -468,9 +686,9 @@ const STAGES = Array.from({ length: TOTAL_STAGES }, (_, idx) => {
   const waveCount = id <= 5 ? 2 : (id <= 20 ? 3 : (id <= 38 ? 4 : 5));
   // 웨이브당 개체수: 초반 7~10마리, 후반 15~22마리
   const enemiesPerWave = Math.min(22, 7 + Math.floor(id * 0.32));
-  const hpScale = Math.pow(1.115, id - 1);
+  const hpScale = Math.pow(1.095, id - 1);
   const atkScale = Math.pow(1.09, id - 1);
-  const enemyHp = Math.round(24 * hpScale);
+  const enemyHp = Math.round(76 * hpScale);
   const enemyAtk = Math.round(6.2 * atkScale);
   const rewardPts = Math.round((65 + id * 18) * (isBossStage ? 1.65 : 1.0));
   return {
@@ -761,6 +979,7 @@ function openShop() {
       Save.ownedGear.push(id);
       Save.equippedGear[g.slot] = id;
       persistSave();
+      sfx('buy');
       toast(`${g.name} 구매 및 장착 완료!`);
       buildStartScreen();
       openShop();
@@ -976,7 +1195,7 @@ const Game = {
   perkLv: {},
   level: 1,
   exp: 0,
-  expNeed: 13,
+  expNeed: 44,
   pendingLevelUps: 0,
   d: null
 };
@@ -1515,7 +1734,7 @@ function startStage(stageId) {
 }
 
 function expNeedFor(level) {
-  return Math.round(8 + level * 5);
+  return Math.round(30 + 12 * level + 2 * level * level);
 }
 
 function burstCdMax() {
@@ -1659,7 +1878,7 @@ function triggerDash() {
   Game.dashTimer = 0.18;
   Game.invulnTimer = 0.38;
   Game.dashCd = Game.d ? Game.d.dashCdMax : 1.25;
-  sfx('tap');
+  sfx('dash');
   toast('대시 회피!');
 }
 
@@ -1671,7 +1890,8 @@ function triggerBurst() {
   if (!Game.active || Game.burstCd > 0) return;
   unlockAudio();
   Game.burstCd = burstCdMax();
-  sfx('shoot');
+  const elKey = Game.d ? Game.d.element : 'earth';
+  sfx(elKey === 'fire' ? 'burst_fire' : (elKey === 'storm' ? 'burst_ice' : 'burst_earth'));
   const dirs = skillDirections();
   const col = Game.d ? Game.d.color : '#63f59a';
   const dmg = Math.round(Game.atk * 1.55);
@@ -1736,15 +1956,20 @@ function applyPlayerDamage(dmg, opts = {}) {
   let d = dmg;
   if (opts.hazard) d *= (1 - 0.25 * (Game.d ? Game.d.ward : 0));
   d = Math.max(1, Math.round(d));
+  let absorbed = 0;
   if (Game.shield > 0) {
-    const abs = Math.min(Game.shield, d);
-    Game.shield -= abs;
-    d -= abs;
+    absorbed = Math.min(Game.shield, d);
+    Game.shield -= absorbed;
+    d -= absorbed;
   }
   if (d > 0) Game.hp = Math.max(0, Game.hp - d);
   Game.shieldTimer = 0;
   if (!opts.bypassInvuln) Game.invulnTimer = 0.65;
-  sfx('hit');
+  if (absorbed > 0 && d <= 0) sfx('shield');
+  else if (opts.hazardType === 'lava') sfx('hazard_lava');
+  else if (opts.hazardType === 'poison') sfx('hazard_poison');
+  else if (opts.hazardType === 'water') sfx('hazard_water');
+  else sfx('hit');
   hurtFlash();
   toast(`-${Math.max(1, Math.round(dmg))} HP${opts.hazard ? (opts.hazardLabel ? ` · ${opts.hazardLabel}` : '') : ''}`);
   updateHud();
@@ -1762,6 +1987,7 @@ function hitEnemy(en, dmg, opts = {}) {
     en.slowPct = Math.min(0.8, 0.25 + 0.1 * opts.frost);
   }
   spawnDamageNumber(en.x, en.z, Math.round(dmg), opts.crit);
+  sfx(opts.crit ? 'crit' : 'enemyHit');
   if (opts.chain && Game.enemies.length > 1) {
     chainLightning(en, opts.chain, dmg * 0.45, opts.color || '#59d8ff');
   }
@@ -1775,6 +2001,7 @@ function chainLightning(from, count, dmg, color) {
     .filter(o => o.d < 7.5)
     .sort((a, b) => a.d - b.d)
     .slice(0, count);
+  if (targets.length) sfx('chain');
   let prevX = from.x, prevZ = from.z;
   targets.forEach(t => {
     drawLightning(prevX, 0.75, prevZ, t.e.x, 0.75, t.e.z, color);
@@ -1815,6 +2042,7 @@ function explode(x, z, radius, dmg) {
   ring.position.set(x, 0.12, z);
   fxGroup.add(ring);
   Game.fx.push({ mesh: ring, life: 0.4, type: 'blast', radius });
+  if (dmg > 0) sfx('explode');
   Game.enemies.slice().forEach(e => {
     if (e.hp <= 0) return;
     if (Math.hypot(e.x - x, e.z - z) < radius + (e.isBoss ? 0.6 : 0.2)) {
@@ -1839,9 +2067,10 @@ function killEnemy(en) {
   if (idx >= 0) Game.enemies.splice(idx, 1);
   if (en.mesh && en.mesh.parent) en.mesh.parent.remove(en.mesh);
   removeMobBar(en);
+  sfx(en.isBoss ? 'bossKill' : 'kill');
 
   const pt = awardPoints(en.isBoss ? 75 : (en.isElite ? 32 : 18));
-  const expAmt = en.isBoss ? 18 : (en.isElite ? 6 : 2);
+  const expAmt = en.isBoss ? 45 : (en.isElite ? 16 : 8);
   gainExp(expAmt);
   spawnExpOrb(en.x, en.z, expAmt);
   if (en.isBoss) {
@@ -1971,9 +2200,8 @@ function pickCard(id) {
     Game.perkLv[perk.id] = (Game.perkLv[perk.id] || 0) + 1;
     const t = TREES[perk.tree];
     toast(`${t.icon} ${perk.name} Lv ${Game.perkLv[perk.id]}!`);
-    sfx('tap');
   }
-  sfx('tap');
+  sfx('skillPick');
   recalc();
   Game.pendingLevelUps = Math.max(0, Game.pendingLevelUps - 1);
   if (Game.pendingLevelUps > 0) {
@@ -2183,7 +2411,7 @@ function tick(now) {
         const cfg = STAGES[Game.stageIdx];
         const base = hz.type === 'lava' ? (7 + cfg.id * 0.6) : (hz.type === 'poison' ? (5 + cfg.id * 0.45) : (4 + cfg.id * 0.35));
         const label = hz.type === 'lava' ? '🔥 용암 화상' : (hz.type === 'poison' ? '☠️ 독 피해' : '❄️ 냉기 피해');
-        applyPlayerDamage(base, { hazard: true, bypassInvuln: true, hazardLabel: label });
+        applyPlayerDamage(base, { hazard: true, bypassInvuln: true, hazardLabel: label, hazardType: hz.type });
         if (Game.hazToast <= 0) {
           Game.hazToast = 3.0;
           toast(label + '! 장판을 벗어나세요');
@@ -2265,6 +2493,7 @@ function tick(now) {
             if (Math.hypot(o.position.x - en.x, o.position.z - en.z) < hitR) {
               o.userData.hitCd = 0.45;
               hitEnemy(en, Math.round(Game.atk * 0.6), { crit: false });
+              sfx('orb');
               break;
             }
           }
@@ -2434,6 +2663,7 @@ function tick(now) {
       if (dd < 0.75) {
         entityGroup.remove(o.mesh);
         Game.expOrbs.splice(i, 1);
+        sfx('exp');
       }
     }
 
@@ -2521,6 +2751,15 @@ document.getElementById('sndBtn').addEventListener('click', () => {
   persistSave();
   syncSoundButton();
   if (Save.soundOn) unlockAudio();
+});
+
+/* 첫 터치·클릭에서 오디오 잠금 해제(모바일 자동재생 정책 대응) */
+['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(ev => {
+  document.addEventListener(ev, () => {
+    if (!Save.soundOn) return;
+    if (!audioCtx) unlockAudio();
+    else if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }, { passive: true });
 });
 
 syncSoundButton();
