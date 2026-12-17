@@ -1964,7 +1964,7 @@ function applyPlayerDamage(dmg, opts = {}) {
   }
   if (d > 0) Game.hp = Math.max(0, Game.hp - d);
   Game.shieldTimer = 0;
-  if (!opts.bypassInvuln) Game.invulnTimer = 0.65;
+  if (!opts.bypassInvuln) Game.invulnTimer = 0.8;
   if (absorbed > 0 && d <= 0) sfx('shield');
   else if (opts.hazardType === 'lava') sfx('hazard_lava');
   else if (opts.hazardType === 'poison') sfx('hazard_poison');
