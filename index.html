@@ -158,7 +158,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .lvCard:active{transform:scale(.98)}
 .lvCard .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem;flex:0 0 auto;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
 .lvCard .txt{flex:1 1 auto;min-width:0}
-.lvCard .treeTag{font-size:.6rem;font-weight:900;letter-spacing:.02em;opacity:.95}
+.lvCard .treeTag{display:block;font-size:.6rem;font-weight:900;letter-spacing:.02em;opacity:.95;line-height:1.25;margin-bottom:2px}
 .lvCard .nm{font-weight:900;font-size:.92rem;color:#fff5d6;line-height:1.2}
 .lvCard .ds{font-size:.71rem;color:#bfdcee;line-height:1.35;margin-top:2px}
 .lvCard .lvBadge{font-size:.63rem;font-weight:900;color:#081622;border-radius:999px;padding:3px 6px;white-space:nowrap;align-self:flex-start}
@@ -192,7 +192,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .eventOpt.demon{border-color:rgba(255,110,130,.7);background:rgba(120,20,40,.24)}
 .eventOpt.danger{border-color:rgba(255,140,140,.5)}
 #wheelWrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px}
-#wheelCanvas{width:220px;height:220px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+#wheelCanvas{width:250px;height:250px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 #wheelResult{min-height:22px;font-size:.9rem;font-weight:900;color:#ffe9b0}
 
 /* misc */
@@ -789,13 +789,13 @@ function gearUpgradeCost(item, lv) {
 }
 
 const TALENTS = [
-  { id: 'hp',    name: '최대 체력',     icon: '❤️', max: 40, base: 35, desc: l => `최대 체력 +${l * 12}` },
-  { id: 'atk',   name: '공격력',        icon: '⚔️', max: 40, base: 45, desc: l => `공격력 +${l * 2}` },
-  { id: 'crit',  name: '치명타 확률',   icon: '🎯', max: 15, base: 90, desc: l => `치명타 +${l * 2}%` },
-  { id: 'pt',    name: '포인트 획득',   icon: '💰', max: 20, base: 85, desc: l => `포인트 +${l * 5}%` },
-  { id: 'spd',   name: '이동 속도',     icon: '💨', max: 12, base: 70, desc: l => `이동속도 +${l * 2}%` },
-  { id: 'regen', name: '웨이브 회복',   icon: '🌿', max: 10, base: 80, desc: l => `웨이브 클리어 시 ${l * 4}% 회복` },
-  { id: 'luck',  name: '행운(이벤트)',  icon: '🍀', max: 10, base: 120, desc: l => `천사·악마·룰렛 확률 +${l * 3}%` }
+  { id: 'hp',    name: '최대 체력',     icon: '❤️', max: 40, base: 35, desc: l => `+${l * 12}` },
+  { id: 'atk',   name: '공격력',        icon: '⚔️', max: 40, base: 45, desc: l => `+${l * 2}` },
+  { id: 'crit',  name: '치명타 확률',   icon: '🎯', max: 15, base: 90, desc: l => `+${l * 2}%` },
+  { id: 'pt',    name: '포인트 획득',   icon: '💰', max: 20, base: 85, desc: l => `+${l * 5}%` },
+  { id: 'spd',   name: '이동 속도',     icon: '💨', max: 12, base: 70, desc: l => `+${l * 2}%` },
+  { id: 'regen', name: '웨이브 회복',   icon: '🌿', max: 10, base: 80, desc: l => `${l * 4}%` },
+  { id: 'luck',  name: '행운(이벤트)',  icon: '🍀', max: 10, base: 120, desc: l => `+${l * 3}%` }
 ];
 function talentCost(t, lv) {
   return Math.round(t.base * Math.pow(1.22, lv));
@@ -918,9 +918,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
-const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 220);
-const hemiLight = new THREE.HemisphereLight('#f2fbff', '#4b7d42', 1.0);
-const dirLight = new THREE.DirectionalLight('#fff5d8', 1.45);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
+const hemiLight = new THREE.HemisphereLight('#f2fbff', '#4b7d42', 0.62);
+const dirLight = new THREE.DirectionalLight('#fff5d8', 1.02);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -943,7 +943,7 @@ const fxGroup = new THREE.Group();
 scene.add(arenaGroup, entityGroup, projGroup, fxGroup, gateLight);
 
 const ARENA_HALF = 17;
-const CAM = { y: 20.0, back: 16.8, lookBack: 1.8 };
+const CAM = { y: 18.6, back: 10.6, lookBack: 3.0 };
 gateLight.position.set(0, 4.2, -ARENA_HALF + 1.2);
 
 const GEO = {
@@ -1058,6 +1058,13 @@ function buildArena(cfg) {
   if (scene.fog) scene.fog.color.set(b.fog);
   hemiLight.color.set('#ffffff');
   hemiLight.groundColor.set(b.grout);
+
+  // 바깥 지면 (아래로 하늘이 비치지 않게)
+  const outerMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(b.grout).multiplyScalar(0.72), roughness: 1, metalness: 0 });
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), outerMat);
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.y = -0.12;
+  arenaGroup.add(outer);
 
   // 바닥
   const floorMat = new THREE.MeshStandardMaterial({ map: makeFloorTexture(b), roughness: 0.92, metalness: 0.02 });
@@ -1979,7 +1986,7 @@ function renderShop(tab) {
         <div class="tIco">${t.icon}</div>
         <div class="tInfo">
           <b>${t.name} <span style="color:#ffd166;font-size:.7rem">Lv ${lv}/${t.max}</span></b>
-          <small>${t.desc(lv)}${lv < t.max ? ` → ${t.desc(lv + 1)}` : ''}</small>
+          <small>${lv < t.max ? `현재 ${t.desc(lv)} → 다음 ${t.desc(lv + 1)}` : `현재 ${t.desc(lv)} (최대)`}</small>
           <span class="lvPips">${pips}</span>
         </div>
         ${maxed
@@ -2001,7 +2008,7 @@ function renderShop(tab) {
       persistSave();
       sfx('buy');
       toast(`${g.name} 구매 · 장착!`);
-      if (Game.playerMesh) rebuildPlayerMesh();
+      if (Game.playerMesh) { rebuildPlayerMesh(); recalc(); }
       renderShop('gear');
       buildStartScreen();
     });
@@ -2015,7 +2022,7 @@ function renderShop(tab) {
       persistSave();
       sfx('tap');
       toast(`${g.name} 장착!`);
-      if (Game.playerMesh) rebuildPlayerMesh();
+      if (Game.playerMesh) { rebuildPlayerMesh(); recalc(); }
       renderShop('gear');
       buildStartScreen();
     });
@@ -2034,7 +2041,7 @@ function renderShop(tab) {
       persistSave();
       sfx('upgrade');
       toast(`${g.name} +${lv} → +${lv + 1} 강화!`);
-      if (Game.playerMesh) rebuildPlayerMesh();
+      if (Game.playerMesh) { rebuildPlayerMesh(); recalc(); }
       renderShop('gear');
       buildStartScreen();
     });
@@ -2052,7 +2059,8 @@ function renderShop(tab) {
       Save.talents[t.id] = lv + 1;
       persistSave();
       sfx('upgrade');
-      toast(`${t.name} Lv ${lv + 1}! ${t.desc(lv + 1)}`);
+      toast(`${t.name} Lv ${lv + 1}! ${t.name} ${t.desc(lv + 1)}`);
+      if (Game.playerMesh) recalc();
       renderShop('talent');
       buildStartScreen();
     });
@@ -2370,15 +2378,29 @@ function spawnWave(cfg, waveNum) {
     const kindKey = kinds[(i + waveNum + cfg.id) % kinds.length];
     const arch = MOB_BY_KIND[kindKey] || MONSTERS[0];
 
-    const t = count > 1 ? i / (count - 1) : 0.5;
-    let ex = -ARENA_HALF + 3 + t * (ARENA_HALF * 2 - 6) + (Math.random() - 0.5) * 1.4;
-    let ez = -ARENA_HALF + 2.4 + (i % 4) * 1.1 + (Math.random() - 0.5) * 0.8;
-    if (isBoss) { ex = 0; ez = -ARENA_HALF + 5.5; }
-    ex = Math.max(-ARENA_HALF + 1.6, Math.min(ARENA_HALF - 1.6, ex));
-    ez = Math.max(-ARENA_HALF + 1.6, Math.min(ARENA_HALF - 1.6, ez));
-    if (collidesWithObstacle(ex, ez, 1.0)) {
-      ex = (i % 2 === 0 ? -1 : 1) * (6 + (i % 4) * 2);
-      ez = -10 + (i % 3) * 2.6;
+    const ang = (i / Math.max(1, count)) * Math.PI * 2 + waveNum * 0.6 + Math.random() * 0.3;
+    const rad = 8.6 + (i % 3) * 1.5 + Math.random() * 0.6;
+    const lim = ARENA_HALF - 1.8;
+    let ex, ez;
+    if (isBoss) {
+      ex = Game.playerX;
+      ez = Game.playerZ - 9.5;
+    } else {
+      ex = Game.playerX + Math.sin(ang) * rad;
+      ez = Game.playerZ + Math.cos(ang) * rad;
+    }
+    ex = Math.max(-lim, Math.min(lim, ex));
+    ez = Math.max(-lim, Math.min(lim, ez));
+    if (!isBoss && Math.hypot(ex - Game.playerX, ez - Game.playerZ) < 5.2) {
+      ex = Math.max(-lim, Math.min(lim, Game.playerX - Math.sin(ang) * rad));
+      ez = Math.max(-lim, Math.min(lim, Game.playerZ - Math.cos(ang) * rad));
+    }
+    let spawnTries = 0;
+    while (collidesWithObstacle(ex, ez, 1.0) && spawnTries < 6) {
+      const a2 = ang + (spawnTries + 1) * 0.55;
+      ex = Math.max(-lim, Math.min(lim, Game.playerX + Math.sin(a2) * (rad + 1.2)));
+      ez = Math.max(-lim, Math.min(lim, Game.playerZ + Math.cos(a2) * (rad + 1.2)));
+      spawnTries++;
     }
 
     let hp = isBoss
@@ -2957,12 +2979,12 @@ function showDemon() {
 
 const WHEEL_ITEMS = [
   { label: '+40P', color: '#3f8fca', apply: () => { const g = awardPoints(40); toast(`룰렛 +${g}P!`); } },
-  { label: '체력 30%', color: '#3fa86a', apply: () => { Game.hp = Math.min(Game.maxHp, Game.hp + Math.round(Game.maxHp * 0.3)); toast('룰렛 회복 +30%'); } },
+  { label: '회복 30%', color: '#3fa86a', apply: () => { Game.hp = Math.min(Game.maxHp, Game.hp + Math.round(Game.maxHp * 0.3)); toast('룰렛 회복 +30%'); } },
   { label: '공격 +8%', color: '#c96a37', apply: () => { Game.perkLv.rouletteAtk = (Game.perkLv.rouletteAtk || 0) + 1; recalc(); toast('룰렛 공격력 +8%'); } },
   { label: '꽝', color: '#4a5568', apply: () => { toast('룰렛 꽝... 다음 기회에!'); } },
   { label: '+120P', color: '#c9a227', apply: () => { const g = awardPoints(120); toast(`룰렛 대박 +${g}P!`); } },
-  { label: '포인트 +10%', color: '#7b5ea7', apply: () => { Game.runPtBonus = (Game.runPtBonus || 0) + 0.1; toast('룰렛 포인트 +10% (이번 판)'); } },
-  { label: '최대HP +8%', color: '#2f8a8a', apply: () => { Game.perkLv.angelHp = (Game.perkLv.angelHp || 0) + 1; recalc(); toast('룰렛 최대 체력 +8%'); } },
+  { label: 'P +10%', color: '#7b5ea7', apply: () => { Game.runPtBonus = (Game.runPtBonus || 0) + 0.1; toast('룰렛 포인트 +10% (이번 판)'); } },
+  { label: 'HP +8%', color: '#2f8a8a', apply: () => { Game.perkLv.angelHp = (Game.perkLv.angelHp || 0) + 1; recalc(); toast('룰렛 최대 체력 +8%'); } },
   { label: '+70P', color: '#8a6a3a', apply: () => { const g = awardPoints(70); toast(`룰렛 +${g}P!`); } }
 ];
 
@@ -3004,7 +3026,7 @@ function showRoulette() {
       ctx.translate(R * 0.66, 0);
       ctx.rotate(Math.PI / 2);
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 22px system-ui, sans-serif';
+      ctx.font = 'bold 19px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(it.label, 0, 0);
@@ -3582,17 +3604,34 @@ function tick(now) {
         if (dist < contactR + 0.4) applyPlayerDamage(en.atk * 1.3, { label: '돌진' });
       } else if (dist > contactR * 0.9) {
         const rush = Game.enemies.length <= 2 ? 1.5 : 1;
-        const stepX = (dx / dist) * en.speed * spdMul * rush * dt;
-        const stepZ = (dz / dist) * en.speed * spdMul * rush * dt;
-        const okX = !collidesWithObstacle(en.x + stepX, en.z, 0.5);
-        const okZ = !collidesWithObstacle(en.x, en.z + stepZ, 0.5);
-        if (okX && okZ) { en.x += stepX; en.z += stepZ; }
-        else if (okX) en.x += stepX;
-        else if (okZ) en.z += stepZ;
-        else {
-          const px = -stepZ, pz = stepX;
-          if (!collidesWithObstacle(en.x + px, en.z + pz, 0.5)) { en.x += px; en.z += pz; }
-          else if (!collidesWithObstacle(en.x - px, en.z - pz, 0.5)) { en.x -= px; en.z -= pz; }
+        const step = en.speed * spdMul * rush * dt;
+        const baseAng = Math.atan2(dx, dz);
+        // 장애물에 막히면 좌우로 회전해 돌아간다 (한 방향이 막히면 반대쪽)
+        let movedAway = false;
+        for (let t = 0; t < 7; t++) {
+          const off = [0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65][t];
+          const a = baseAng + off;
+          const nx = en.x + Math.sin(a) * step;
+          const nz = en.z + Math.cos(a) * step;
+          if (Math.abs(nx) > ARENA_HALF - 1 || Math.abs(nz) > ARENA_HALF - 1) continue;
+          if (collidesWithObstacle(nx, nz, 0.5)) continue;
+          en.x = nx;
+          en.z = nz;
+          movedAway = true;
+          break;
+        }
+        if (!movedAway) {
+          // 완전히 막힌 경우: 회전 방향 누적(좌/우 번갈이)으로 탈출
+          en.stuck = (en.stuck || 0) + dt;
+          const side = Math.floor(en.stuck * 2) % 2 === 0 ? 1 : -1;
+          const a = baseAng + side * Math.PI / 2;
+          const nx = en.x + Math.sin(a) * step * 1.2;
+          const nz = en.z + Math.cos(a) * step * 1.2;
+          if (Math.abs(nx) < ARENA_HALF - 1 && Math.abs(nz) < ARENA_HALF - 1 && !collidesWithObstacle(nx, nz, 0.5)) {
+            en.x = nx; en.z = nz;
+          }
+        } else {
+          en.stuck = 0;
         }
       }
 
