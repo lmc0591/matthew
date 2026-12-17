@@ -283,8 +283,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   <div class="card" style="max-width:480px">
     <div class="lvKicker">LEVEL UP!</div>
     <h2 class="lvTitle" id="lvTitle">Lv 2 달성!</h2>
-    <p class="lvSub">스킬 카드 1장을 골라 이번 모험의 빌드를 완성하세요.<br>(화염 · 빙결/번개 · 대지, 3계열)</p>
-    <div class="lvGrid" id="lvCards"></div>
+    <p class="lvSub">스킬 카드 1장을 골라 이번 모험의 빌드를 완성하세요.<br>(화염 · 빙결/번개 · 대지, 3계열)</p>    <div class="lvGrid" id="lvCards"></div>
     <div class="treeHelp" id="lvFooter">카드를 고르면 전투가 바로 다시 시작됩니다.</div>
   </div>
 </div>
@@ -1120,9 +1119,16 @@ function addHazard(h) {
   let color, emissive, opacity, rimColor;
   if (h.type === 'lava') { color = '#ff5a1f'; emissive = '#ff2d00'; opacity = 0.96; rimColor = '#ffd166'; }
   else if (h.type === 'water') { color = '#3aa7ff'; emissive = '#0d5fa8'; opacity = 0.6; rimColor = '#bdf2ff'; }
-  else { color = '#7ad84a'; emissive = '#2f8b1f'; opacity = 0.86; rimColor = '#d4ff9a'; }
+  else { color = '#59c22e'; emissive = '#1f6b12'; opacity = 0.9; rimColor = '#c8ff8a'; }
 
   const grp = new THREE.Group();
+  const under = new THREE.Mesh(
+    new THREE.CircleGeometry(h.r * 1.05, 40),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color('#0b1a12'), transparent: true, opacity: 0.34, depthWrite: false })
+  );
+  under.rotation.x = -Math.PI / 2;
+  under.position.y = 0.012;
+  grp.add(under);
   const disc = new THREE.Mesh(
     new THREE.CircleGeometry(h.r, 40),
     new THREE.MeshStandardMaterial({
@@ -1949,7 +1955,7 @@ function showLevelUp() {
     wrap.appendChild(btn);
   });
   const footer = document.getElementById('lvFooter');
-  if (footer) footer.textContent = `남은 레벨업 ${Game.pendingLevelUps}회 · 카드를 고르면 전투가 다시 시작됩니다.`;
+  if (footer) footer.textContent = (Game.pendingLevelUps > 1 ? `연속 레벨업! ${Game.pendingLevelUps}장 중 이번 카드를 고르세요 · ` : '') + '카드를 고르면 전투가 다시 시작됩니다.';
   const ov = document.getElementById('levelOverlay');
   if (ov) ov.classList.remove('hidden');
   sfx('level');
