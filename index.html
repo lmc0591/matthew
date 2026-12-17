@@ -944,15 +944,15 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // 궁수의전설2 느낌의 부드러운 모바일 3D — 필름 톤 매핑 + 환경 반사
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
-const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.85);
-const dirLight = new THREE.DirectionalLight('#fff2cf', 1.75);
+const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.60);
+const dirLight = new THREE.DirectionalLight('#fff2cf', 1.25);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -964,9 +964,9 @@ dirLight.shadow.camera.bottom = -20;
 dirLight.shadow.camera.near = 1;
 dirLight.shadow.camera.far = 80;
 // 뒤에서 감싸는 림 라이트 — 캐릭터·몬스터 윤곽이 배경에서 떠 보이게
-const rimLight = new THREE.DirectionalLight('#a9e8ff', 1.15);
+const rimLight = new THREE.DirectionalLight('#a9e8ff', 0.62);
 rimLight.position.set(9, 13, -14);
-const fillLight = new THREE.DirectionalLight('#ffdcb0', 0.5);
+const fillLight = new THREE.DirectionalLight('#ffdcb0', 0.25);
 fillLight.position.set(-9, 7, 12);
 scene.add(hemiLight, dirLight, dirLight.target, rimLight, fillLight);
 
@@ -991,7 +991,7 @@ function makeSkyEnv() {
 }
 const skyEnv = makeSkyEnv();
 scene.environment = skyEnv;
-if ('environmentIntensity' in scene) scene.environmentIntensity = 0.55;
+if ('environmentIntensity' in scene) scene.environmentIntensity = 0.30;
 
 const gateLight = new THREE.PointLight('#ffd166', 0.0, 22, 2);
 gateLight.position.set(0, 4.2, -15.8);
@@ -1745,13 +1745,13 @@ function makeArcherMesh(starterColor, weaponId) {
   g.add(chest);
 
   // 망토 (휘어진 곡면)
-  const capeGeo = new THREE.CylinderGeometry(0.30, 0.46, 0.78, 16, 2, true, Math.PI * 0.62, Math.PI * 0.76);
+  const capeGeo = new THREE.CylinderGeometry(0.25, 0.34, 0.74, 16, 2, true, Math.PI * 0.66, Math.PI * 0.68);
   const capeMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(starterColor || '#2d7a42'),
     roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide
   });
   const cape = new THREE.Mesh(capeGeo, capeMat);
-  cape.position.set(0, 0.80, -0.03);
+  cape.position.set(0, 0.82, -0.10);
   cape.castShadow = true;
   g.add(cape);
   rig.cape = cape;
@@ -4661,6 +4661,11 @@ function tick(now) {
     }
     Game.playerMesh.position.set(Game.playerX, moving ? Math.abs(Math.sin(now * 0.01)) * 0.06 : 0, Game.playerZ);
     Game.playerMesh.rotation.y = Game.playerYaw;
+    if (rig.head) {
+      const headTarget = -Game.playerYaw + Math.sin(now * 0.0007) * 0.10;
+      rig.head.rotation.y += (headTarget - rig.head.rotation.y) * Math.min(1, dt * 9);
+      rig.head.rotation.x = -0.10;
+    }
     Game.playerMesh.visible = Game.invulnTimer > 0 ? (Math.floor(now / 80) % 2 === 0) : true;
 
     // 카메라
