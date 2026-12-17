@@ -162,7 +162,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <img src="cover.jpg" alt="큐브몬 섬 표지" class="coverMini" onerror="this.style.display='none'">
     <div class="kicker">CUBEMON ARCHER STAGE</div>
     <h1 class="title">매튜의 큐브몬 아처</h1>
-    <p class="desc">궁수의전설2처럼 스테이지를 돌파하고 포인트를 모아 장비를 업그레이드하세요!</p>
+    <p class="desc">스테이지를 돌파하고 포인트를 모아 장비를 업그레이드하세요!</p>
 
     <div class="starterGrid" id="starterGrid"></div>
 
@@ -182,30 +182,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     </div>
   </div>
 </div>
-
-
-<script>
-(function(){
-  function showStartFromBday() {
-    var vid = document.getElementById('bdayVideo');
-    if (vid) { try { vid.pause(); } catch (e) {} }
-    var bday = document.getElementById('bdayOverlay');
-    var start = document.getElementById('startOverlay');
-    var res = document.getElementById('resultOverlay');
-    if (bday) bday.classList.add('hidden');
-    if (res) res.classList.add('hidden');
-    if (start) start.classList.remove('hidden');
-    if (typeof window.__MCB_OPEN_START__ === 'function') {
-      try { window.__MCB_OPEN_START__(); } catch (e) {}
-    }
-  }
-  window.__MCB_SHOW_START__ = showStartFromBday;
-  var skipBtn = document.getElementById('bdaySkipBtn');
-  var nextBtn = document.getElementById('bdayNextBtn');
-  if (skipBtn) skipBtn.addEventListener('click', function(e){ e.preventDefault(); showStartFromBday(); });
-  if (nextBtn) nextBtn.addEventListener('click', function(e){ e.preventDefault(); showStartFromBday(); });
-})();
-</script>
 
 <!-- 3) 장비 상점 모달 -->
 <div id="shopOverlay" class="overlay hidden">
@@ -233,11 +209,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 <script type="module">
 import * as THREE from 'https://esm.sh/three@0.170.0';
 
-const STORE_KEY = 'mcb_archero_v1/save';
+const STORE_KEY = 'mcb_archero_v2/save';
 const defaultSave = () => ({
   starter: 'grass',
-  points: 120,
+  points: 150,
   unlockedStage: 1,
+  clearedStages: [],
   ownedGear: ['bow_wood'],
   equippedGear: { weapon: 'bow_wood', armor: null, charm: null },
   soundOn: true
@@ -249,6 +226,8 @@ function loadSave() {
     if (!raw) return defaultSave();
     const p = JSON.parse(raw);
     return Object.assign(defaultSave(), p, {
+      clearedStages: Array.isArray(p.clearedStages) ? p.clearedStages : [],
+      ownedGear: Array.isArray(p.ownedGear) && p.ownedGear.length ? p.ownedGear : ['bow_wood'],
       equippedGear: Object.assign({ weapon: 'bow_wood', armor: null, charm: null }, p.equippedGear || {})
     });
   } catch (e) {
@@ -260,13 +239,8 @@ function persistSave() {
 }
 
 let Save = loadSave();
-window.__MCB_SYNC_SAVE__ = function(ns) {
-  Save = Object.assign(Save, ns);
-  syncSoundButton();
-  updateHud();
-};
-
 let audioCtx = null;
+
 function unlockAudio() {
   if (!Save.soundOn) return;
   try {
@@ -292,33 +266,40 @@ function sfx(type) {
     const gain = audioCtx.createGain();
     if (type === 'shoot') {
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(540, t);
-      osc.frequency.exponentialRampToValueAtTime(220, t + 0.08);
-      gain.gain.setValueAtTime(0.06, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.frequency.setValueAtTime(560, t);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.075);
+      gain.gain.setValueAtTime(0.055, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
     } else if (type === 'hit') {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(190, t);
-      osc.frequency.exponentialRampToValueAtTime(85, t + 0.09);
-      gain.gain.setValueAtTime(0.05, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(75, t + 0.11);
+      gain.gain.setValueAtTime(0.065, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
     } else if (type === 'clear') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(523.25, t);
       osc.frequency.setValueAtTime(659.25, t + 0.1);
       osc.frequency.setValueAtTime(783.99, t + 0.2);
+      osc.frequency.setValueAtTime(1046.5, t + 0.3);
       gain.gain.setValueAtTime(0.08, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    } else if (type === 'fail') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(260, t);
+      osc.frequency.exponentialRampToValueAtTime(90, t + 0.28);
+      gain.gain.setValueAtTime(0.07, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
     } else {
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, t);
+      osc.frequency.setValueAtTime(480, t);
       gain.gain.setValueAtTime(0.04, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     }
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(t);
-    osc.stop(t + 0.4);
+    osc.stop(t + 0.48);
   } catch (e) {}
 }
 
@@ -329,30 +310,71 @@ function toast(msg) {
   el.className = 'toast';
   el.textContent = msg;
   wrap.appendChild(el);
-  setTimeout(() => el.remove(), 1550);
+  setTimeout(() => el.remove(), 1500);
 }
 
+/* =========================================================================
+   스타터, 장비, 50스테이지 스케일링 데이터
+   ========================================================================= */
 const STARTERS = {
   grass: { name: '매튜 새싹큐브', color: '#63d98a', accent: '#2f8a4b', bonusAtk: 3, bonusHp: 20 },
   fire:  { name: '파이볼 큐브',   color: '#ff8a4c', accent: '#c94f1c', bonusAtk: 6, bonusHp: 0 },
   water: { name: '물방울 큐브',   color: '#5ab6ff', accent: '#2574bd', bonusAtk: 4, bonusHp: 15 }
 };
 
-const STAGES = [
-  { id: 1, name: '1단계 · 숲속 미로', floor: '#65b84d', rim: '#427c32', wall: '#788494', waveCount: 2, enemiesPerWave: 4, enemyHp: 24, enemyAtk: 6, rewardPts: 80, boss: false },
-  { id: 2, name: '2단계 · 수정 동굴', floor: '#586782', rim: '#374257', wall: '#7ccad6', waveCount: 2, enemiesPerWave: 5, enemyHp: 34, enemyAtk: 8, rewardPts: 110, boss: false },
-  { id: 3, name: '3단계 · 반짝이는 해변', floor: '#ebd39b', rim: '#bfa265', wall: '#9e6b3b', waveCount: 3, enemiesPerWave: 5, enemyHp: 44, enemyAtk: 10, rewardPts: 150, boss: true },
-  { id: 4, name: '4단계 · 별빛 수호자 성', floor: '#4f6f8f', rim: '#2f4861', wall: '#ffd166', waveCount: 3, enemiesPerWave: 6, enemyHp: 58, enemyAtk: 13, rewardPts: 220, boss: true }
+const GEAR_ITEMS = [
+  { id: 'bow_wood', slot: 'weapon', name: '단풍나무 새총', color: '#c48645', cost: 0, atk: 8, hp: 0, ptBonus: 0, desc: '기본 무기 · 빠른 큐브탄 발사 (+8 공격력)' },
+  { id: 'bow_crystal', slot: 'weapon', name: '수정 쌍발 활', color: '#6be3f0', cost: 120, atk: 18, hp: 10, ptBonus: 0.1, desc: '수정 빛 활 (+18 공격력, 체력 +10, 포인트 +10%)' },
+  { id: 'bow_flame', slot: 'weapon', name: '화염 큐브 장궁', color: '#ff7b47', cost: 280, atk: 34, hp: 25, ptBonus: 0.15, desc: '강력한 불꽃 장궁 (+34 공격력, 체력 +25, 포인트 +15%)' },
+  { id: 'bow_star', slot: 'weapon', name: '생일별빛 대포', color: '#ffd166', cost: 520, atk: 58, hp: 45, ptBonus: 0.25, desc: '고스테이지 필수 황금 대포 (+58 공격력, 체력 +45, 포인트 +25%)' },
+  { id: 'bow_royal', slot: 'weapon', name: '매튜 왕관 썬더활', color: '#b784ff', cost: 900, atk: 95, hp: 80, ptBonus: 0.35, desc: '최상위 스테이지 돌파용 썬더활 (+95 공격력, 체력 +80, 포인트 +35%)' },
+
+  { id: 'armor_leaf', slot: 'armor', name: '초록 새싹 망토', color: '#63d98a', cost: 100, atk: 2, hp: 45, ptBonus: 0, desc: '가벼운 모험 망토 (+45 체력, +2 공격력)' },
+  { id: 'armor_guard', slot: 'armor', name: '수호자 큐브 갑옷', color: '#5ab6ff', cost: 240, atk: 6, hp: 105, ptBonus: 0.1, desc: '튼튼한 방어 갑옷 (+105 체력, +6 공격력, 포인트 +10%)' },
+  { id: 'armor_titan', slot: 'armor', name: '거신 코어 플레이트', color: '#8ea3b8', cost: 480, atk: 12, hp: 190, ptBonus: 0.2, desc: '중장갑 큐브 플레이트 (+190 체력, +12 공격력, 포인트 +20%)' },
+  { id: 'armor_star', slot: 'armor', name: '별빛 수호자 로브', color: '#ffd166', cost: 850, atk: 20, hp: 310, ptBonus: 0.3, desc: '고난도 보스 버티기용 로브 (+310 체력, +20 공격력, 포인트 +30%)' },
+
+  { id: 'charm_lucky', slot: 'charm', name: '매튜 행운 뱃지', color: '#ff8a4c', cost: 150, atk: 6, hp: 35, ptBonus: 0.3, desc: '생일 행운 부적 (+30% 포인트, +6 공격, +35 체력)' },
+  { id: 'charm_crest', slot: 'charm', name: '수정 공명 문장', color: '#6be3f0', cost: 360, atk: 16, hp: 80, ptBonus: 0.45, desc: '공격과 수급을 함께 올리는 문장 (+45% 포인트, +16 공격, +80 체력)' },
+  { id: 'charm_crown', slot: 'charm', name: '생일 왕자 아뮬렛', color: '#ffd166', cost: 720, atk: 32, hp: 160, ptBonus: 0.65, desc: '최고 등급 생일 아뮬렛 (+65% 포인트, +32 공격, +160 체력)' }
 ];
 
-const GEAR_ITEMS = [
-  { id: 'bow_wood', slot: 'weapon', name: '단풍나무 새총', color: '#c48645', cost: 0, atk: 7, hp: 0, ptBonus: 0, desc: '기본 무기 · 빠른 큐브탄 발사 (+7 공격력)' },
-  { id: 'bow_crystal', slot: 'weapon', name: '수정 쌍발 활', color: '#6be3f0', cost: 110, atk: 14, hp: 0, ptBonus: 0.1, desc: '수정 빛이 감도는 활 (+14 공격력, 포인트 +10%)' },
-  { id: 'bow_star', slot: 'weapon', name: '생일별빛 대포', color: '#ffd166', cost: 220, atk: 23, hp: 10, ptBonus: 0.2, desc: '강력한 황금 큐브탄 (+23 공격력, 체력 +10, 포인트 +20%)' },
-  { id: 'armor_leaf', slot: 'armor', name: '초록 새싹 망토', color: '#63d98a', cost: 90, atk: 0, hp: 35, ptBonus: 0, desc: '가벼운 모험 망토 (+35 최대 체력)' },
-  { id: 'armor_guard', slot: 'armor', name: '수호자 큐브 갑옷', color: '#5ab6ff', cost: 180, atk: 4, hp: 70, ptBonus: 0.1, desc: '튼튼한 방어 갑옷 (+70 체력, +4 공격력, 포인트 +10%)' },
-  { id: 'charm_lucky', slot: 'charm', name: '매튜 행운 뱃지', color: '#ff8a4c', cost: 140, atk: 5, hp: 25, ptBonus: 0.35, desc: '생일 행운 부적 (+35% 포인트 획득, 공격 +5, 체력 +25)' }
+const BIOMES = [
+  { key: 'forest', label: '숲속 미로', floor: '#62b349', rim: '#3f7830', wall: '#7e8a9c' },
+  { key: 'cave',   label: '수정 동굴', floor: '#556580', rim: '#343f54', wall: '#79cde0' },
+  { key: 'beach',  label: '모래 해변', floor: '#ebd39b', rim: '#b89e64', wall: '#a8703e' },
+  { key: 'ruins',  label: '고대 유적', floor: '#6d7564', rim: '#474d40', wall: '#c7b88a' },
+  { key: 'shrine', label: '별빛 성전', floor: '#47688a', rim: '#294059', wall: '#ffd166' }
 ];
+
+const TOTAL_STAGES = 50;
+const STAGES = Array.from({ length: TOTAL_STAGES }, (_, idx) => {
+  const id = idx + 1;
+  const biome = BIOMES[Math.floor((id - 1) / 10) % BIOMES.length];
+  const isBossStage = (id % 5 === 0) || (id === TOTAL_STAGES);
+  const waveCount = id <= 5 ? 2 : (id <= 20 ? 3 : (id <= 38 ? 4 : 5));
+  const enemiesPerWave = Math.min(11, 4 + Math.floor(id / 7));
+  // Steep difficulty curve so higher stages require gear upgrades
+  const hpScale = Math.pow(1.135, id - 1);
+  const atkScale = Math.pow(1.105, id - 1);
+  const enemyHp = Math.round(24 * hpScale);
+  const enemyAtk = Math.round(6.5 * atkScale);
+  const rewardPts = Math.round((65 + id * 18) * (isBossStage ? 1.65 : 1.0));
+  return {
+    id,
+    name: `${id}단계 · ${biome.label}${isBossStage ? ' [보스]' : ''}`,
+    biome: biome.key,
+    floor: biome.floor,
+    rim: biome.rim,
+    wall: biome.wall,
+    waveCount,
+    enemiesPerWave,
+    enemyHp,
+    enemyAtk,
+    rewardPts,
+    boss: isBossStage
+  };
+});
 
 function computeStats() {
   const st = STARTERS[Save.starter] || STARTERS.grass;
@@ -372,7 +394,7 @@ function computeStats() {
 }
 
 /* =========================================================================
-   1) 생일 축하 오프닝 영상
+   오프닝 영상 & 스타트 화면 & 상점 (게임 일시정지/재개 연동)
    ========================================================================= */
 const bdayOverlay = document.getElementById('bdayOverlay');
 const bdayCanvas = document.getElementById('bdayCanvas');
@@ -390,6 +412,8 @@ const confetti = Array.from({ length: 48 }, (_, i) => ({
 }));
 
 function startBdayVideo() {
+  Game.active = false;
+  Game.pausedForOverlay = false;
   if (bdayOverlay) bdayOverlay.classList.remove('hidden');
   const startOv = document.getElementById('startOverlay');
   if (startOv) startOv.classList.add('hidden');
@@ -467,7 +491,7 @@ function startBdayVideo() {
     if (bdayCaption) {
       if (elapsed < 2.2) bdayCaption.textContent = '♪ 생일 축하합니다, 사랑하는 매튜! ♪';
       else if (elapsed < 4.5) bdayCaption.textContent = '삼촌이 만든 특별한 스테이지 모험이 시작돼요!';
-      else bdayCaption.textContent = '스테이지를 클리어하고 포인트로 멋있는 장비를 모아 봐!';
+      else bdayCaption.textContent = '50개 스테이지를 돌파하고 포인트로 장비를 맞춰 보세요!';
     }
     bdayAnimId = requestAnimationFrame(renderBday);
   }
@@ -478,6 +502,8 @@ function goToStartScreen() {
   if (bdayAnimId) cancelAnimationFrame(bdayAnimId);
   const vid = document.getElementById('bdayVideo');
   if (vid) { try { vid.pause(); } catch (e) {} }
+  Game.active = false;
+  Game.pausedForOverlay = false;
   if (bdayOverlay) bdayOverlay.classList.add('hidden');
   const res = document.getElementById('resultOverlay');
   if (res) res.classList.add('hidden');
@@ -486,9 +512,6 @@ function goToStartScreen() {
   if (startOv) startOv.classList.remove('hidden');
 }
 
-/* =========================================================================
-   2) 게임 스타트 화면 & 장비 상점 UI
-   ========================================================================= */
 function buildStartScreen() {
   const grid = document.getElementById('starterGrid');
   if (grid) {
@@ -524,11 +547,36 @@ function buildStartScreen() {
 
   const eqCount = Object.values(Save.equippedGear).filter(Boolean).length;
   const stBox = document.getElementById('startStats');
-  if (stBox) stBox.innerHTML = `<span>보유 포인트: ★ ${Save.points} P</span><span>장착 장비: ${eqCount}개</span>`;
+  if (stBox) {
+    stBox.innerHTML = `<span>보유 포인트: ★ ${Save.points} P</span><span>해금: ${Save.unlockedStage}/${TOTAL_STAGES}단계</span><span>장착: ${eqCount}개</span>`;
+  }
   updateHud();
 }
 
+// Pause gameplay cleanly when opening shop so the stage isn't running behind the modal
+function pauseStageForShop() {
+  if (Game.active) {
+    Game.active = false;
+    Game.pausedForOverlay = true;
+  }
+}
+function resumeStageAfterShop() {
+  if (Game.pausedForOverlay) {
+    Game.pausedForOverlay = false;
+    // Apply any newly equipped stats without resetting current wave
+    const stats = computeStats();
+    const hpRatio = Math.max(0.15, Math.min(1, Game.hp / Math.max(1, Game.maxHp)));
+    Game.maxHp = stats.maxHp;
+    Game.hp = Math.min(stats.maxHp, Math.max(Game.hp, Math.round(stats.maxHp * hpRatio)));
+    Game.atk = stats.atk;
+    Game.ptMult = stats.ptMult;
+    Game.active = true;
+    updateHud();
+  }
+}
+
 function openShop() {
+  pauseStageForShop();
   unlockAudio();
   sfx('tap');
   const stats = computeStats();
@@ -592,8 +640,15 @@ function openShop() {
   if (sh) sh.classList.remove('hidden');
 }
 
+function closeShop() {
+  const sh = document.getElementById('shopOverlay');
+  if (sh) sh.classList.add('hidden');
+  buildStartScreen();
+  resumeStageAfterShop();
+}
+
 /* =========================================================================
-   3) Three.js 3D 스테이지 아처 전투 (1번안: 궁수 캐릭터·스킬·몬스터·장애물·맵)
+   Three.js 3D 스테이지 엔진 (50 스테이지 · 보스 · 몬스터 종류 · 장애물)
    ========================================================================= */
 const canvas = document.getElementById('sceneCanvas');
 const viewport = document.getElementById('viewport');
@@ -634,30 +689,24 @@ function makeVoxelBox(w, h, d, colorHex, emissiveHex = null) {
   return m;
 }
 
-// 복셀 궁수 캐릭터 조립 (머리·눈·궁수 모자/깃털·초록 튜닉·활·화살통·다리)
 function makeArcherCharacterMesh(starterAccent, weaponColor) {
   const g = new THREE.Group();
-
-  // 다리
   const legL = makeVoxelBox(0.2, 0.36, 0.22, '#355173');
   const legR = makeVoxelBox(0.2, 0.36, 0.22, '#29405c');
   legL.position.set(-0.14, 0.18, 0);
   legR.position.set(0.14, 0.18, 0);
   g.add(legL, legR);
 
-  // 몸통 & 망토
   const torso = makeVoxelBox(0.52, 0.48, 0.32, '#3a8c4a');
   torso.position.set(0, 0.58, 0);
   const cape = makeVoxelBox(0.56, 0.44, 0.08, starterAccent || '#2d7a42');
   cape.position.set(0, 0.58, -0.19);
   g.add(torso, cape);
 
-  // 등 뒤 화살통
   const quiver = makeVoxelBox(0.16, 0.42, 0.16, '#8f5929');
   quiver.position.set(-0.22, 0.68, -0.18);
   g.add(quiver);
 
-  // 머리 & 궁수 모자 & 깃털
   const head = makeVoxelBox(0.46, 0.44, 0.44, '#f7cca2');
   head.position.set(0, 1.04, 0);
   const hat = makeVoxelBox(0.54, 0.14, 0.52, '#459e52');
@@ -666,14 +715,12 @@ function makeArcherCharacterMesh(starterAccent, weaponColor) {
   feather.position.set(0.18, 1.42, -0.02);
   g.add(head, hat, feather);
 
-  // 눈
   const eyeL = makeVoxelBox(0.08, 0.1, 0.04, '#241c14');
   const eyeR = makeVoxelBox(0.08, 0.1, 0.04, '#241c14');
   eyeL.position.set(-0.11, 1.05, 0.23);
   eyeR.position.set(0.11, 1.05, 0.23);
   g.add(eyeL, eyeR);
 
-  // 팔 & 궁수 활
   const armR = makeVoxelBox(0.16, 0.16, 0.42, '#f7cca2');
   armR.position.set(0.32, 0.66, 0.16);
   const bowArc = makeVoxelBox(0.12, 0.72, 0.14, weaponColor || '#c48645', weaponColor || null);
@@ -683,21 +730,27 @@ function makeArcherCharacterMesh(starterAccent, weaponColor) {
   return g;
 }
 
-// 개성 있는 큐브 몬스터 조립 (뿔/화염/가시/보스 왕관 변형)
+const MONSTER_ARCHETYPES = [
+  { kind: 'horn',    label: '뿔큐브',   color: '#7b5ea7', spd: 2.15, hpMul: 1.0,  atkMul: 1.0,  scale: 1.0 },
+  { kind: 'flame',   label: '화염큐브', color: '#ff7b47', spd: 2.55, hpMul: 0.92, atkMul: 1.15, scale: 1.0 },
+  { kind: 'spike',   label: '가시바위', color: '#8f9aa6', spd: 1.85, hpMul: 1.35, atkMul: 1.1,  scale: 1.08 },
+  { kind: 'venom',   label: '독액큐브', color: '#58b870', spd: 2.35, hpMul: 1.05, atkMul: 1.2,  scale: 0.96 },
+  { kind: 'golem',   label: '골렘큐브', color: '#5b7c99', spd: 1.65, hpMul: 1.65, atkMul: 1.25, scale: 1.22 },
+  { kind: 'phantom', label: '그림자큐브',color:'#4c4375', spd: 2.85, hpMul: 0.95, atkMul: 1.3,  scale: 0.95 }
+];
+
 function makeMonsterCubeMesh(kind, colorHex, scale = 1, isBoss = false) {
   const g = new THREE.Group();
-  const body = makeVoxelBox(0.86 * scale, 0.84 * scale, 0.86 * scale, colorHex);
+  const body = makeVoxelBox(0.86 * scale, 0.84 * scale, 0.86 * scale, colorHex, isBoss ? '#59161d' : null);
   body.position.y = 0.52 * scale;
   g.add(body);
 
-  // 발
   const footL = makeVoxelBox(0.24 * scale, 0.14 * scale, 0.28 * scale, colorHex);
   const footR = makeVoxelBox(0.24 * scale, 0.14 * scale, 0.28 * scale, colorHex);
   footL.position.set(-0.22 * scale, 0.07 * scale, 0.06 * scale);
   footR.position.set(0.22 * scale, 0.07 * scale, 0.06 * scale);
   g.add(footL, footR);
 
-  // 사나운 눈 & 이빨
   const eyeL = makeVoxelBox(0.16 * scale, 0.14 * scale, 0.06 * scale, '#fff3b0', '#ffaa22');
   const eyeR = makeVoxelBox(0.16 * scale, 0.14 * scale, 0.06 * scale, '#fff3b0', '#ffaa22');
   eyeL.position.set(-0.2 * scale, 0.62 * scale, 0.44 * scale);
@@ -706,19 +759,19 @@ function makeMonsterCubeMesh(kind, colorHex, scale = 1, isBoss = false) {
   mouth.position.set(0, 0.38 * scale, 0.44 * scale);
   g.add(eyeL, eyeR, mouth);
 
-  if (kind === 'horn' || isBoss) {
+  if (kind === 'horn' || kind === 'phantom' || isBoss) {
     const hornL = makeVoxelBox(0.14 * scale, 0.34 * scale, 0.14 * scale, '#f2ead8');
     const hornR = makeVoxelBox(0.14 * scale, 0.34 * scale, 0.14 * scale, '#f2ead8');
     hornL.position.set(-0.34 * scale, 1.05 * scale, 0.04 * scale);
     hornR.position.set(0.34 * scale, 1.05 * scale, 0.04 * scale);
     g.add(hornL, hornR);
   }
-  if (kind === 'flame') {
-    const flame = makeVoxelBox(0.42 * scale, 0.34 * scale, 0.42 * scale, '#ffd166', '#ff6b2b');
+  if (kind === 'flame' || kind === 'venom') {
+    const flame = makeVoxelBox(0.42 * scale, 0.34 * scale, 0.42 * scale, kind === 'venom' ? '#9ef59a' : '#ffd166', kind === 'venom' ? '#2e8b46' : '#ff6b2b');
     flame.position.set(0, 1.08 * scale, 0);
     g.add(flame);
   }
-  if (kind === 'spike') {
+  if (kind === 'spike' || kind === 'golem' || isBoss) {
     const sp1 = makeVoxelBox(0.16 * scale, 0.24 * scale, 0.16 * scale, '#cbd5e1');
     const sp2 = makeVoxelBox(0.16 * scale, 0.24 * scale, 0.16 * scale, '#cbd5e1');
     sp1.position.set(-0.46 * scale, 0.56 * scale, 0);
@@ -726,16 +779,17 @@ function makeMonsterCubeMesh(kind, colorHex, scale = 1, isBoss = false) {
     g.add(sp1, sp2);
   }
   if (isBoss) {
-    const crown = makeVoxelBox(0.72 * scale, 0.22 * scale, 0.72 * scale, '#ffd166', '#ff9f1c');
-    crown.position.set(0, 1.24 * scale, 0);
+    const crown = makeVoxelBox(0.76 * scale, 0.25 * scale, 0.76 * scale, '#ffd166', '#ff9f1c');
+    crown.position.set(0, 1.28 * scale, 0);
     g.add(crown);
   }
   return g;
 }
 
-const ARENA_HALF = 9.0;
+const ARENA_HALF = 9.2;
 const Game = {
   active: false,
+  pausedForOverlay: false,
   stageIdx: 0,
   wave: 1,
   hp: 100,
@@ -744,7 +798,7 @@ const Game = {
   ptMult: 1.0,
   earnedPts: 0,
   playerX: 0,
-  playerZ: 6.0,
+  playerZ: 6.2,
   playerYaw: Math.PI,
   fireCd: 0,
   burstCd: 0,
@@ -752,7 +806,7 @@ const Game = {
   dashTimer: 0,
   invulnTimer: 0,
   playerMesh: null,
-  obstacles: [], // { x, z, r, w, d, type, hp, mesh }
+  obstacles: [],
   enemies: [],
   bullets: []
 };
@@ -769,14 +823,14 @@ function clearAll3D() {
 
 function buildStageMapAndObstacles(cfg) {
   clearAll3D();
+  scene.background = new THREE.Color(cfg.biome === 'cave' ? '#172236' : (cfg.biome === 'beach' ? '#7ac6e3' : '#7ec4cf'));
+  if (scene.fog) scene.fog.color.set(cfg.biome === 'cave' ? '#172236' : '#96d0d8');
 
-  // 넓은 복셀 맵 바닥 + 주변 숲/배경 큐브 장식
   const ground = makeVoxelBox(ARENA_HALF * 2 + 2, 0.8, ARENA_HALF * 2 + 2, cfg.floor);
   ground.position.set(0, -0.4, 0);
   ground.castShadow = false;
   arenaGroup.add(ground);
 
-  // 배경 원경 복셀 나무 & 산/언덕
   for (let i = -14; i <= 14; i += 4) {
     const bgTreeA = makeVoxelBox(1.4, 2.4, 1.4, '#3c8a3e');
     bgTreeA.position.set(i, 1.2, -ARENA_HALF - 4.2);
@@ -789,7 +843,6 @@ function buildStageMapAndObstacles(cfg) {
     arenaGroup.add(bgHill);
   }
 
-  // 맵 경계 벽 큐브
   for (let p = -8; p <= 8; p += 2) {
     const nWall = makeVoxelBox(1.5, 0.95, 0.8, cfg.wall);
     nWall.position.set(p, 0.47, -ARENA_HALF);
@@ -802,14 +855,24 @@ function buildStageMapAndObstacles(cfg) {
     arenaGroup.add(nWall, sWall, wWall, eWall);
   }
 
-  // 실제 충돌 작용하는 맵 장애물 배치 (바위/나무/수정 기둥: 이동 차단 + 투사체 차단)
-  const layout = [
-    { x: -3.6, z: -2.2, type: 'rock', w: 1.4, h: 1.2, d: 1.4, col: '#8e9ba8', hp: 999 },
-    { x:  3.6, z: -2.2, type: 'rock', w: 1.4, h: 1.2, d: 1.4, col: '#8e9ba8', hp: 999 },
-    { x: -3.6, z:  2.5, type: 'tree', w: 1.2, h: 1.8, d: 1.2, col: '#489c46', hp: 999 },
-    { x:  3.6, z:  2.5, type: 'tree', w: 1.2, h: 1.8, d: 1.2, col: '#489c46', hp: 999 },
-    { x:  0.0, z: -0.6, type: 'crystal', w: 1.15, h: 1.4, d: 1.15, col: '#6ce2f0', hp: 40 }
-  ];
+  // Varying obstacle layouts as stages progress
+  const pattern = cfg.id % 3;
+  const layout = pattern === 0 ? [
+    { x: -3.8, z: -2.4, type: 'rock', w: 1.4, h: 1.2, d: 1.4, col: '#8e9ba8', hp: 999 },
+    { x:  3.8, z: -2.4, type: 'rock', w: 1.4, h: 1.2, d: 1.4, col: '#8e9ba8', hp: 999 },
+    { x: -3.8, z:  2.4, type: 'tree', w: 1.2, h: 1.8, d: 1.2, col: '#489c46', hp: 999 },
+    { x:  3.8, z:  2.4, type: 'tree', w: 1.2, h: 1.8, d: 1.2, col: '#489c46', hp: 999 },
+    { x:  0.0, z: -0.5, type: 'crystal', w: 1.2, h: 1.4, d: 1.2, col: '#6ce2f0', hp: 45 + cfg.id * 4 }
+  ] : (pattern === 1 ? [
+    { x: -2.6, z: -1.8, type: 'rock', w: 1.35, h: 1.2, d: 1.35, col: '#8e9ba8', hp: 999 },
+    { x:  2.6, z: -1.8, type: 'rock', w: 1.35, h: 1.2, d: 1.35, col: '#8e9ba8', hp: 999 },
+    { x:  0.0, z:  1.4, type: 'crystal', w: 1.25, h: 1.4, d: 1.25, col: '#6ce2f0', hp: 50 + cfg.id * 4 }
+  ] : [
+    { x: -4.2, z: -1.0, type: 'tree', w: 1.2, h: 1.8, d: 1.2, col: '#489c46', hp: 999 },
+    { x:  4.2, z: -1.0, type: 'tree', w: 1.2, h: 1.8, d: 1.2, col: '#489c46', hp: 999 },
+    { x: -1.8, z:  2.8, type: 'crystal', w: 1.15, h: 1.4, d: 1.15, col: '#6ce2f0', hp: 48 + cfg.id * 4 },
+    { x:  1.8, z:  2.8, type: 'crystal', w: 1.15, h: 1.4, d: 1.15, col: '#6ce2f0', hp: 48 + cfg.id * 4 }
+  ]);
 
   layout.forEach(ob => {
     const grp = new THREE.Group();
@@ -847,33 +910,39 @@ function collidesWithObstacle(nx, nz, radius) {
 }
 
 function spawnWave(cfg, waveNum) {
+  const isFinalWave = waveNum === cfg.waveCount;
   const count = cfg.enemiesPerWave + (waveNum - 1);
-  const kinds = ['horn', 'flame', 'spike'];
-  const colors = ['#7b5ea7', '#ff7b47', '#8f9aa6', '#e85d75'];
   for (let i = 0; i < count; i++) {
-    const isBoss = cfg.boss && waveNum === cfg.waveCount && i === 0;
-    const angle = (i / Math.max(1, count)) * Math.PI * 2 + waveNum * 0.7;
-    const rad = isBoss ? 4.2 : 5.6 + (i % 2) * 1.3;
+    const isBoss = cfg.boss && isFinalWave && i === 0;
+    const arch = MONSTER_ARCHETYPES[(i + cfg.id + waveNum) % MONSTER_ARCHETYPES.length];
+    const angle = (i / Math.max(1, count)) * Math.PI * 2 + waveNum * 0.65;
+    const rad = isBoss ? 4.4 : 5.8 + (i % 2) * 1.25;
     let ex = Math.max(-ARENA_HALF + 1.4, Math.min(ARENA_HALF - 1.4, Math.cos(angle) * rad));
     let ez = Math.max(-ARENA_HALF + 1.4, Math.min(ARENA_HALF - 1.4, Math.sin(angle) * rad - 1.8));
-    if (collidesWithObstacle(ex, ez, 0.75)) {
-      ex = (i % 2 === 0 ? -1 : 1) * 5.5;
-      ez = -4.5;
+    if (collidesWithObstacle(ex, ez, 0.8)) {
+      ex = (i % 2 === 0 ? -1 : 1) * 5.6;
+      ez = -4.6;
     }
-    const kind = isBoss ? 'horn' : kinds[(i + waveNum) % kinds.length];
-    const col = isBoss ? '#e63946' : colors[(i + cfg.id) % colors.length];
-    const hp = Math.round(cfg.enemyHp * (isBoss ? 2.5 : 1.0));
-    const atk = Math.round(cfg.enemyAtk * (isBoss ? 1.4 : 1.0));
-    const mesh = makeMonsterCubeMesh(kind, col, isBoss ? 1.55 : 1.0, isBoss);
+
+    const hp = isBoss
+      ? Math.round(cfg.enemyHp * (3.6 + Math.min(2.5, cfg.id * 0.05)))
+      : Math.round(cfg.enemyHp * arch.hpMul);
+    const atk = isBoss
+      ? Math.round(cfg.enemyAtk * 1.55)
+      : Math.round(cfg.enemyAtk * arch.atkMul);
+    const col = isBoss ? '#e63946' : arch.color;
+    const scale = isBoss ? 1.72 : arch.scale;
+    const mesh = makeMonsterCubeMesh(arch.kind, col, scale, isBoss);
     mesh.position.set(ex, 0, ez);
     entityGroup.add(mesh);
 
     Game.enemies.push({
       x: ex, z: ez,
       hp, maxHp: hp, atk,
-      speed: isBoss ? 1.55 : 2.15,
+      speed: isBoss ? 1.75 : Math.min(3.5, arch.spd + cfg.id * 0.015),
       isBoss,
-      shootTimer: 1.2 + i * 0.45,
+      name: isBoss ? `${cfg.id}단계 보스 · ${arch.label}` : arch.label,
+      shootTimer: (isBoss ? 1.15 : 1.5) + i * 0.35,
       mesh
     });
   }
@@ -890,6 +959,7 @@ function startStage(stageId) {
   const stats = computeStats();
 
   Game.active = true;
+  Game.pausedForOverlay = false;
   Game.stageIdx = idx;
   Game.wave = 1;
   Game.maxHp = stats.maxHp;
@@ -919,10 +989,9 @@ function startStage(stageId) {
   const resOv = document.getElementById('resultOverlay');
   if (resOv) resOv.classList.add('hidden');
   const banner = document.getElementById('banner');
-  if (banner) banner.textContent = `${cfg.name} · 웨이브 1/${cfg.waveCount}`;
+  if (banner) banner.textContent = cfg.boss ? `${cfg.name} · 보스 스테이지!` : `${cfg.name} · 웨이브 1/${cfg.waveCount}`;
   updateHud();
 }
-window.__MCB_LAUNCH_STAGE__ = startStage;
 
 function updateHud() {
   const cfg = STAGES[Game.stageIdx] || STAGES[0];
@@ -943,7 +1012,7 @@ function updateHud() {
   const ptsEl = document.getElementById('ptsText');
   if (ptsEl) ptsEl.textContent = `★ ${Save.points} P`;
   const waveEl = document.getElementById('waveText');
-  if (waveEl) waveEl.textContent = `웨이브 ${Game.wave}/${cfg.waveCount} · 남은 큐브몬 ${Game.enemies.length}마리`;
+  if (waveEl) waveEl.textContent = `웨이브 ${Game.wave}/${cfg.waveCount} · 남은 몬스터 ${Game.enemies.length}마리`;
 
   const bBtn = document.getElementById('burstBtn');
   if (bBtn) {
@@ -958,7 +1027,7 @@ function updateHud() {
 }
 
 /* =========================================================================
-   조이스틱 & 스킬 (대시 / 리프 8방향 스킬)
+   조이스틱 & 스킬
    ========================================================================= */
 const joyArea = document.getElementById('joyArea');
 const joyBase = document.getElementById('joyBase');
@@ -1060,7 +1129,7 @@ function triggerBurst() {
   toast('★ 리프 8방향 스킬 발사!');
   for (let i = 0; i < 8; i++) {
     const ang = (i / 8) * Math.PI * 2;
-    spawnBullet(Game.playerX, Game.playerZ, Math.sin(ang), Math.cos(ang), Math.round(Game.atk * 1.7), true, '#63f59a', 0.24);
+    spawnBullet(Game.playerX, Game.playerZ, Math.sin(ang), Math.cos(ang), Math.round(Game.atk * 1.75), true, '#63f59a', 0.24);
   }
   updateHud();
 }
@@ -1072,9 +1141,9 @@ function spawnBullet(x, z, dirX, dirZ, dmg, friendly, color, radius) {
   projGroup.add(m);
   Game.bullets.push({
     x, z,
-    vx: dirX * (friendly ? 14.0 : 7.8),
-    vz: dirZ * (friendly ? 14.0 : 7.8),
-    dmg, friendly, life: 1.5, mesh: m
+    vx: dirX * (friendly ? 14.0 : 8.2),
+    vz: dirZ * (friendly ? 14.0 : 8.2),
+    dmg, friendly, life: 1.6, mesh: m
   });
 }
 
@@ -1088,8 +1157,10 @@ function awardPoints(basePts) {
 
 function handleStageClear() {
   Game.active = false;
+  Game.pausedForOverlay = false;
   const cfg = STAGES[Game.stageIdx];
   const bonus = awardPoints(cfg.rewardPts);
+  if (!Save.clearedStages.includes(cfg.id)) Save.clearedStages.push(cfg.id);
   if (Game.stageIdx + 1 < STAGES.length) {
     Save.unlockedStage = Math.max(Save.unlockedStage, STAGES[Game.stageIdx + 1].id);
   }
@@ -1100,8 +1171,8 @@ function handleStageClear() {
   const resOverlay = document.getElementById('resultOverlay');
   document.getElementById('resKicker').textContent = 'STAGE CLEAR!';
   document.getElementById('resTitle').textContent = `${cfg.name} 클리어!`;
-  document.getElementById('resDesc').textContent = `멋지게 클리어했어요! 모은 포인트로 상점에서 새 장비를 구매해 보세요.`;
-  document.getElementById('resStats').innerHTML = `<span>이번 획득: +${bonus} P</span><span>총 보유: ★ ${Save.points} P</span>`;
+  document.getElementById('resDesc').textContent = `포인트를 얻었어요! 다음 스테이지가 너무 세다면 장비 상점에서 업그레이드하세요.`;
+  document.getElementById('resStats').innerHTML = `<span>보상: +${bonus} P</span><span>보유: ★ ${Save.points} P</span>`;
 
   const btns = document.getElementById('resBtns');
   btns.innerHTML = '';
@@ -1109,43 +1180,65 @@ function handleStageClear() {
   shopB.type = 'button';
   shopB.className = 'btnGhost';
   shopB.textContent = '장비 상점';
-  shopB.addEventListener('click', openShop);
+  shopB.addEventListener('click', () => {
+    if (resOverlay) resOverlay.classList.add('hidden');
+    openShop();
+  });
   btns.appendChild(shopB);
 
   if (Game.stageIdx + 1 < STAGES.length) {
     const nextB = document.createElement('button');
     nextB.type = 'button';
     nextB.className = 'btnPrimary';
-    nextB.textContent = `다음 스테이지 (${STAGES[Game.stageIdx + 1].id}단계) ▶`;
+    nextB.textContent = `다음 (${STAGES[Game.stageIdx + 1].id}단계) ▶`;
     nextB.addEventListener('click', () => startStage(STAGES[Game.stageIdx + 1].id));
     btns.appendChild(nextB);
   } else {
     const homeB = document.createElement('button');
     homeB.type = 'button';
     homeB.className = 'btnPrimary';
-    homeB.textContent = '모든 스테이지 정복! 스타트 화면으로';
+    homeB.textContent = '50스테이지 정복! 스타트 화면으로';
     homeB.addEventListener('click', goToStartScreen);
     btns.appendChild(homeB);
   }
   if (resOverlay) resOverlay.classList.remove('hidden');
 }
 
-function handleDefeat() {
+function handleStageFailed() {
   Game.active = false;
+  Game.pausedForOverlay = false;
   const cfg = STAGES[Game.stageIdx];
+  sfx('fail');
+  updateHud();
+
   const resOverlay = document.getElementById('resultOverlay');
-  document.getElementById('resKicker').textContent = 'TRY AGAIN';
-  document.getElementById('resTitle').textContent = '체력이 모두 닳았어요!';
-  document.getElementById('resDesc').textContent = `장비 상점에서 체력이나 공격력을 높이고 다시 도전해 보세요.`;
-  document.getElementById('resStats').innerHTML = `<span>이번 획득: +${Game.earnedPts} P</span><span>총 보유: ★ ${Save.points} P</span>`;
+  document.getElementById('resKicker').textContent = 'STAGE FAILED';
+  document.getElementById('resTitle').textContent = `${cfg.id}단계 실패!`;
+  document.getElementById('resDesc').textContent = `체력이 모두 닳았습니다. 모은 포인트로 무기와 갑옷을 강화하고 다시 도전해 보세요!`;
+  document.getElementById('resStats').innerHTML = `<span>이번 획득: +${Game.earnedPts} P</span><span>보유: ★ ${Save.points} P</span>`;
   const btns = document.getElementById('resBtns');
   btns.innerHTML = `
     <button type="button" class="btnGhost" id="resShopBtn">장비 상점</button>
     <button type="button" class="btnPrimary" id="resRetryBtn">${cfg.id}단계 재도전</button>
   `;
   if (resOverlay) resOverlay.classList.remove('hidden');
-  document.getElementById('resShopBtn').addEventListener('click', openShop);
+  document.getElementById('resShopBtn').addEventListener('click', () => {
+    if (resOverlay) resOverlay.classList.add('hidden');
+    openShop();
+  });
   document.getElementById('resRetryBtn').addEventListener('click', () => startStage(cfg.id));
+}
+
+function applyPlayerDamage(dmg) {
+  if (Game.invulnTimer > 0 || !Game.active) return;
+  Game.hp = Math.max(0, Game.hp - dmg);
+  Game.invulnTimer = 0.65;
+  sfx('hit');
+  toast(`-${dmg} HP`);
+  updateHud();
+  if (Game.hp <= 0) {
+    handleStageFailed();
+  }
 }
 
 function resizeRenderer() {
@@ -1188,7 +1281,7 @@ function tick(now) {
     const isDashing = Game.dashTimer > 0;
     if (isDashing) Game.dashTimer = Math.max(0, Game.dashTimer - dt);
 
-    const moveSpd = isDashing ? 11.8 : 5.4;
+    const moveSpd = isDashing ? 12.0 : 5.4;
     const moving = Math.hypot(mx, mz) > 0.05 || isDashing;
     const dirX = moving ? (Math.hypot(mx, mz) > 0.05 ? mx : Math.sin(Game.playerYaw)) : 0;
     const dirZ = moving ? (Math.hypot(mx, mz) > 0.05 ? mz : Math.cos(Game.playerYaw)) : 0;
@@ -1216,7 +1309,7 @@ function tick(now) {
 
     Game.fireCd -= dt;
     if (nearest && Game.fireCd <= 0 && !isDashing) {
-      Game.fireCd = 0.42;
+      Game.fireCd = 0.4;
       const aimX = Math.sin(Game.playerYaw);
       const aimZ = Math.cos(Game.playerYaw);
       const weapon = GEAR_ITEMS.find(g => g.id === Save.equippedGear.weapon) || GEAR_ITEMS[0];
@@ -1225,35 +1318,43 @@ function tick(now) {
     }
 
     for (let i = Game.enemies.length - 1; i >= 0; i--) {
+      if (!Game.active) break;
       const en = Game.enemies[i];
       const dx = Game.playerX - en.x;
       const dz = Game.playerZ - en.z;
       const dist = Math.hypot(dx, dz) || 1;
-      if (dist > 2.2) {
+      if (dist > 1.05) {
         const stepX = (dx / dist) * en.speed * dt;
         const stepZ = (dz / dist) * en.speed * dt;
-        if (!collidesWithObstacle(en.x + stepX, en.z, 0.48)) en.x += stepX;
-        if (!collidesWithObstacle(en.x, en.z + stepZ, 0.48)) en.z += stepZ;
+        if (!collidesWithObstacle(en.x + stepX, en.z, 0.5)) en.x += stepX;
+        if (!collidesWithObstacle(en.x, en.z + stepZ, 0.5)) en.z += stepZ;
       }
       en.mesh.position.set(en.x, Math.abs(Math.sin(now * 0.008 + i)) * 0.08, en.z);
       en.mesh.rotation.y = Math.atan2(dx, dz);
 
-      if (dist < 1.15 && Game.invulnTimer <= 0) {
-        Game.hp -= en.atk;
-        Game.invulnTimer = 0.65;
-        sfx('hit');
-        updateHud();
-        if (Game.hp <= 0) { handleDefeat(); break; }
+      const contactR = en.isBoss ? 1.45 : 1.05;
+      if (dist < contactR) {
+        applyPlayerDamage(en.atk);
+        if (!Game.active) break;
       }
 
       en.shootTimer -= dt;
-      if (en.shootTimer <= 0 && dist < 11.5) {
-        en.shootTimer = en.isBoss ? 1.55 : 2.3;
-        spawnBullet(en.x, en.z, dx / dist, dz / dist, en.atk, false, '#ff6b6b', 0.2);
+      if (en.shootTimer <= 0 && dist < 12) {
+        en.shootTimer = en.isBoss ? 1.35 : 2.25;
+        if (en.isBoss) {
+          // Boss fires 3-way spread shot
+          const baseAng = Math.atan2(dx, dz);
+          [-0.26, 0, 0.26].forEach(off => {
+            spawnBullet(en.x, en.z, Math.sin(baseAng + off), Math.cos(baseAng + off), en.atk, false, '#ff5964', 0.24);
+          });
+        } else {
+          spawnBullet(en.x, en.z, dx / dist, dz / dist, en.atk, false, '#ff6b6b', 0.2);
+        }
       }
     }
 
     for (let i = Game.bullets.length - 1; i >= 0; i--) {
+      if (!Game.active) break;
       const b = Game.bullets[i];
       b.life -= dt;
       b.x += b.vx * dt;
@@ -1277,27 +1378,23 @@ function tick(now) {
       if (!hit && b.friendly) {
         for (let j = Game.enemies.length - 1; j >= 0; j--) {
           const en = Game.enemies[j];
-          const hitR = en.isBoss ? 1.05 : 0.74;
+          const hitR = en.isBoss ? 1.25 : 0.76;
           if (Math.hypot(b.x - en.x, b.z - en.z) < hitR) {
             en.hp -= b.dmg;
             hit = true;
             if (en.hp <= 0) {
               entityGroup.remove(en.mesh);
               Game.enemies.splice(j, 1);
-              const pt = awardPoints(en.isBoss ? 50 : 18);
+              const pt = awardPoints(en.isBoss ? 75 : 20);
               toast(`+${pt} P`);
               updateHud();
             }
             break;
           }
         }
-      } else if (!hit && !b.friendly && Game.invulnTimer <= 0 && Math.hypot(b.x - Game.playerX, b.z - Game.playerZ) < 0.65) {
-        Game.hp -= b.dmg;
-        Game.invulnTimer = 0.55;
+      } else if (!hit && !b.friendly && Math.hypot(b.x - Game.playerX, b.z - Game.playerZ) < 0.68) {
         hit = true;
-        sfx('hit');
-        updateHud();
-        if (Game.hp <= 0) { handleDefeat(); break; }
+        applyPlayerDamage(b.dmg);
       }
 
       if (hit || b.life <= 0 || Math.abs(b.x) > ARENA_HALF + 0.5 || Math.abs(b.z) > ARENA_HALF + 0.5) {
@@ -1310,9 +1407,14 @@ function tick(now) {
       const cfg = STAGES[Game.stageIdx];
       if (Game.wave < cfg.waveCount) {
         Game.wave += 1;
-        Game.hp = Math.min(Game.maxHp, Game.hp + Math.round(Game.maxHp * 0.2));
+        Game.hp = Math.min(Game.maxHp, Game.hp + Math.round(Game.maxHp * 0.18));
         const banner = document.getElementById('banner');
-        if (banner) banner.textContent = `${cfg.name} · 웨이브 ${Game.wave}/${cfg.waveCount} (체력 20% 회복!)`;
+        const nextIsBoss = cfg.boss && Game.wave === cfg.waveCount;
+        if (banner) {
+          banner.textContent = nextIsBoss
+            ? `${cfg.name} · 보스 웨이브 출현!`
+            : `${cfg.name} · 웨이브 ${Game.wave}/${cfg.waveCount}`;
+        }
         spawnWave(cfg, Game.wave);
       } else {
         handleStageClear();
@@ -1335,20 +1437,14 @@ requestAnimationFrame(tick);
 
 document.getElementById('bdaySkipBtn').addEventListener('click', goToStartScreen);
 document.getElementById('bdayNextBtn').addEventListener('click', goToStartScreen);
-document.getElementById('replayBdayBtn').addEventListener('click', () => {
-  Game.active = false;
-  startBdayVideo();
-});
+document.getElementById('replayBdayBtn').addEventListener('click', startBdayVideo);
 document.getElementById('startStageBtn').addEventListener('click', () => {
   const chosenId = parseInt(document.getElementById('stageSelect').value, 10) || 1;
   startStage(chosenId);
 });
 document.getElementById('openShopBtn').addEventListener('click', openShop);
 document.getElementById('openShopFromStart').addEventListener('click', openShop);
-document.getElementById('closeShopBtn').addEventListener('click', () => {
-  document.getElementById('shopOverlay').classList.add('hidden');
-  buildStartScreen();
-});
+document.getElementById('closeShopBtn').addEventListener('click', closeShop);
 document.getElementById('dashBtn').addEventListener('click', triggerDash);
 document.getElementById('burstBtn').addEventListener('click', triggerBurst);
 document.getElementById('sndBtn').addEventListener('click', () => {
