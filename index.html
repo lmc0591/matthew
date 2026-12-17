@@ -94,7 +94,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .actCircle{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffe8a3,#f4b242 60%,#cf831f);color:#351f04;font-weight:900;font-size:.82rem;border:3px solid rgba(255,246,214,.9);box-shadow:0 6px 0 #844c0e,0 10px 20px rgba(0,0,0,.45);display:grid;place-items:center;text-align:center;line-height:1.15}
 .actCircle small{display:block;font-size:.58rem;font-weight:800;opacity:.8}
 .actCircle:active{transform:translateY(3px);box-shadow:0 3px 0 #844c0e}
+.actCircle{position:relative;overflow:hidden;isolation:isolate}
+.actCircle::after{content:'';position:absolute;inset:-1px;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(6,16,26,.66) var(--cd,0%),rgba(0,0,0,0) 0)}
+.actCircle.cool{filter:saturate(.45) brightness(.9)}
+.actCircle.ready::after{background:none}
 .actCircle.ready{animation:skillReady .85s ease-in-out infinite}
+.actCircle.buzz{animation:dashBuzz .28s ease-out}
+@keyframes dashBuzz{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
 @keyframes skillReady{0%,100%{box-shadow:0 6px 0 #844c0e,0 10px 20px rgba(0,0,0,.45),0 0 0 0 rgba(255,220,120,.7)}50%{box-shadow:0 6px 0 #844c0e,0 10px 20px rgba(0,0,0,.45),0 0 0 12px rgba(255,220,120,0)}}
 .subCircle{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#bdf2ff,#55b8e8 62%,#2577a8);color:#062130;font-weight:900;font-size:.72rem;border:2px solid rgba(225,248,255,.9);box-shadow:0 5px 0 #144869,0 8px 16px rgba(0,0,0,.4);display:grid;place-items:center;text-align:center;line-height:1.1}
 .subCircle:disabled{opacity:.38;filter:grayscale(.6)}
@@ -108,6 +114,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #eventOverlay{z-index:62;background:rgba(3,8,14,.92)}
 
 #bdayOverlay{background:radial-gradient(circle at 50% 25%,#282252,#07111b 75%)}
+.bdayVideoWrap{position:relative;width:100%;height:214px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,209,102,.35);background:#0a1929}
+.bdaySoundBtn{position:absolute;right:7px;top:7px;z-index:5;padding:5px 10px;border-radius:999px;background:rgba(8,20,32,.86);border:1px solid rgba(255,209,102,.8);color:#ffe9b0;font-size:.68rem;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.bdaySoundBtn.on{background:rgba(255,209,102,.92);color:#3a2404;border-color:#fff3cf}
+.bdaySoundBtn:active{transform:translateY(1px)}
 .cinemaBox{position:relative;width:100%;max-width:460px;background:linear-gradient(180deg,#132c42,#081522);border:2px solid rgba(255,209,102,.55);border-radius:20px;padding:14px;box-shadow:0 24px 64px rgba(0,0,0,.7);text-align:center;margin:auto}
 .bdayCaption{margin-top:11px;min-height:44px;font-size:.92rem;font-weight:800;color:#fff3cf;line-height:1.45}
 .bdaySub{font-size:.74rem;color:#a9cde3;margin-top:4px}
@@ -121,12 +131,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .kicker{font-size:.68rem;letter-spacing:.14em;color:#ffd166;font-weight:900}
 .title{font-size:1.5rem;font-weight:900;color:#fff8e6;margin-top:2px}
 .desc{font-size:.79rem;color:#bdd9eb;line-height:1.5;margin-top:5px}
-.starterGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
-.starterCard{background:rgba(255,255,255,.05);border:2px solid rgba(140,214,245,.28);border-radius:14px;padding:8px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:.12s}
-.starterCard.pick{border-color:#ffd166;background:rgba(255,209,102,.16);transform:translateY(-2px)}
-.cubeSwatch{width:32px;height:32px;border-radius:9px;box-shadow:inset -5px -5px 0 rgba(0,0,0,.25),inset 4px 4px 0 rgba(255,255,255,.35)}
-.starterCard b{font-size:.8rem}
-.starterCard span{font-size:.64rem;color:#c7e2f2}
+/* 주인공은 매튜 한 명 — 선택 카드 대신 단일 히어로 카드 */
+.heroPick{display:flex;align-items:center;gap:11px;margin-top:10px;padding:9px 11px;border-radius:16px;border:2px solid rgba(255,209,102,.7);background:linear-gradient(135deg,rgba(255,209,102,.18),rgba(255,255,255,.04));box-shadow:0 8px 22px rgba(0,0,0,.32)}
+.heroPickFace{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 34%;border:2px solid rgba(255,242,205,.95);box-shadow:0 0 15px rgba(255,209,102,.5);flex:0 0 auto}
+.heroPickInfo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.heroPickInfo b{font-size:1.06rem;color:#fff6d8;letter-spacing:.01em}
+.heroPickInfo span{font-size:.68rem;font-weight:900;color:#ffd166}
+.heroPickInfo em{font-size:.66rem;font-style:normal;color:#c7e2f2}
 .stageSelectRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:rgba(255,255,255,.05);border:1px solid rgba(140,214,245,.22);border-radius:12px;padding:7px 10px;font-size:.78rem}
 .stageSelectRow select{background:#091c2b;color:#ffe9b0;border:1px solid rgba(255,209,102,.5);border-radius:8px;padding:5px 8px;font-weight:800;max-width:62%}
 .statStrip{display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;background:rgba(255,255,255,.05);border-radius:12px;padding:7px;margin-bottom:9px;font-size:.72rem;font-weight:800;color:#d6ecfa}
@@ -213,8 +224,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 </style>
 </head>
 <body>
-<audio id="bgmWorld" src="bgm-world.mp3" loop preload="auto"></audio>
-<audio id="bgmBattle" src="bgm-battle.mp3" loop preload="metadata"></audio>
 
 <div id="app">
   <header id="hud">
@@ -273,8 +282,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   <div class="cinemaBox">
     <div class="kicker">MATTHEW BIRTHDAY SPECIAL</div>
     <h1 class="title" style="font-size:1.3rem;margin-top:2px">매튜 생일 축하해!</h1>
-    <div style="position:relative;width:100%;height:214px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,209,102,.35);background:#0a1929">
+    <div class="bdayVideoWrap">
       <video id="bdayVideo" src="birthday-intro.mp4" preload="auto" autoplay muted loop playsinline controls style="position:relative;z-index:2;width:100%;height:100%;object-fit:cover;display:block"></video>
+      <button id="bdaySoundBtn" class="bdaySoundBtn" type="button">🔈 축하 음악 켜기</button>
       <div id="bdayVidStatus" style="display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:3;background:rgba(6,16,24,.82);color:#ffd166;font-size:.68rem;padding:4px 8px;border-radius:8px;pointer-events:none"></div>
       <canvas id="bdayCanvas" width="440" height="214" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block"></canvas>
     </div>
@@ -294,9 +304,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <div class="kicker">CUBEMON ARCHER · ARCHERO STYLE</div>
     <h1 class="title">매튜의 큐브몬 아처</h1>
     <div class="heroBadge"><img src="matthew-face.jpg" alt="매튜 얼굴"><span>아처 매튜 · 실제 얼굴 반영</span></div>
-    <p class="desc">이동하면 회피, <b style="color:#ffd166">멈추면 자동 사격!</b><br>몬스터를 잡아 포인트를 모으고, 상점에서 장비 강화와 영구 재능에 투자하세요.</p>
+    <p class="desc">이동하면 회피, <b style="color:#ffd166">멈추면 자동 사격!</b><br>몬스터를 잡아 포인트를 모으고, 상점에서 장비 강화와 영구 재능에 투자하세요.<br><span style="color:#9ef59a">대시(DASH)</span> 버튼이나 Space를 누르면 잠깐 무적이 되어 빠르게 빠져나올 수 있어요.</p>
 
-    <div class="starterGrid" id="starterGrid"></div>
+    <div class="heroPick" id="heroPick">
+      <img class="heroPickFace" src="matthew-face.jpg" alt="매튜">
+      <div class="heroPickInfo">
+        <b>매튜</b>
+        <span>생일 주인공 · 큐브몬 아처</span>
+        <em>주인공은 매튜 하나 · 공격 +4 · 체력 +24</em>
+      </div>
+    </div>
 
     <div class="stageSelectRow">
       <span>시작 스테이지</span>
@@ -442,14 +459,8 @@ let audioCtx = null;
 const SFX = { master: null, noise: null, lastAt: Object.create(null), voices: 0 };
 
 /* BGM은 배경으로 낮게 깔리고, 효과음이 확실히 앞으로 나오도록 레벨을 나눈다.
-   (요청: BGM 0.15~0.18 대폭 하향 / SFX 마스터 게인 상향) */
-const BGM_VOL = { world: 0.16, battle: 0.15 };
-function applyBgmVolume() {
-  const w = document.getElementById('bgmWorld');
-  const b = document.getElementById('bgmBattle');
-  if (w) w.volume = BGM_VOL.world;
-  if (b) b.volume = BGM_VOL.battle;
-}
+   배경음악은 아래 Music 엔진(스테이지별 합성 BGM)이 담당한다. */
+function applyBgmVolume() { musicApplyVolume(); }
 
 const SFX_CD = {
   shoot: 0.05, enemyHit: 0.045, crit: 0.06, kill: 0.04, bossKill: 0.5,
@@ -537,20 +548,19 @@ function unlockAudio() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC && !audioCtx) audioCtx = new AC();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    if (audioCtx) ensureSfxBus();
-    applyBgmVolume();
-    const bgm = document.getElementById('bgmWorld');
-    if (bgm && bgm.paused) bgm.play().catch(() => {});
+    if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume().catch(() => {}); } catch (e2) {} }
+    if (audioCtx) { ensureSfxBus(); musicInitBus(); }
+    if (Music.track && !Music.timer) musicPlay(Music.track);   // 제스처 전에 예약된 트랙을 지금부터
+    musicApplyVolume();
+    updateBdaySoundBtn();
   } catch (e) {}
 }
 function syncSoundButton() {
   const btn = document.getElementById('sndBtn');
   if (btn) btn.textContent = Save.soundOn ? '♪ ON' : '♪ OFF';
-  applyBgmVolume();
-  const bgm = document.getElementById('bgmWorld');
-  if (!Save.soundOn && bgm) bgm.pause();
-  else if (Save.soundOn && audioCtx && bgm && bgm.paused) bgm.play().catch(() => {});
+  musicApplyVolume();
+  if (Save.soundOn) unlockAudio();
+  updateBdaySoundBtn();
 }
 
 function sfx(type) {
@@ -766,6 +776,303 @@ function sfx(type) {
   setTimeout(() => { SFX.voices = Math.max(0, SFX.voices - 1); }, Math.max(70, dur * 1000 + 40));
 }
 
+/* =========================================================================
+   배경음악 엔진 — 스테이지(바이옴)마다 멜로디·리듬·음색·템포가 다른 곡을 합성한다
+   (예전 bgm mp3 대신 Web Audio로 연주. 효과음이 앞으로 나오도록 BGM은 낮게 깐다.)
+   ========================================================================= */
+const MUSIC_VOL = 0.42;        // 트랙 내부 음량(합계 ~0.12)에 곱해지는 버스 게인
+const Music = {
+  bus: null, track: null, cfg: null, step: 0, nextTime: 0,
+  timer: null, playing: false, duck: 1
+};
+
+function musicMtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function musicScaleNote(scale, deg) {
+  const n = scale.length;
+  const oct = Math.floor(deg / n);
+  const d = ((deg % n) + n) % n;
+  return scale[d] + 12 * oct;
+}
+/* '-'는 쉼표, 숫자는 스케일 도수(7 = 한 옥타브 위) */
+function musicSeq(str) {
+  if (!str) return [];
+  return str.trim().split(/\s+/).map(v => (v === '-' ? null : parseInt(v, 10)));
+}
+
+const MUSIC_TRACKS = {
+  /* 🎂 오프닝 — 밝고 경쾌한 축하 팡파르 */
+  birthday: {
+    bpm: 126, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 5, 3, 4], barLen: 16,
+    lead: '0 2 4 7 5 4 2 - 4 5 7 9 7 5 4 -',
+    leadWave: 'triangle', leadGain: 0.115, leadLen: 2.2, leadOct: 1,
+    bass: '0 - 4 - 5 - 4 - 0 - 3 - 4 - 4 -', bassWave: 'sine', bassGain: 0.115, bassLen: 2.6,
+    arp: [0, 4, 7, 2], arpEvery: 2, arpWave: 'sine', arpGain: 0.05, arpOct: 1,
+    padGain: 0.032, padWave: 'triangle',
+    kick: 'x...x...x..xx...', snare: '..x...x...x...x.', hat: 'x.x.x.x.x.x.x.x.',
+    drumGain: { kick: 0.20, snare: 0.06, hat: 0.03 }
+  },
+  /* 시작 화면 — 부드러운 마림바 */
+  menu: {
+    bpm: 100, root: 57, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 5, 3, 4], barLen: 16,
+    lead: '0 2 4 - 6 4 2 - 4 5 7 - 5 4 2 -',
+    leadWave: 'sine', leadGain: 0.09, leadLen: 2.4, leadOct: 1,
+    bass: '0 - - - 4 - - - 5 - - - 3 - - -', bassWave: 'sine', bassGain: 0.095, bassLen: 3.4,
+    arp: [0, 2, 4], arpEvery: 4, arpWave: 'triangle', arpGain: 0.032, arpOct: 1,
+    padGain: 0.03, padWave: 'sine',
+    kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.',
+    drumGain: { kick: 0.13, snare: 0.035, hat: 0.016 }
+  },
+  /* 숲속 성채 — 통통 튀는 목관 */
+  forest: {
+    bpm: 112, root: 59, scale: [0, 2, 4, 7, 9], prog: [0, 4, 3, 4], barLen: 16,
+    lead: '0 4 2 7 4 - 2 4 5 4 2 0 - 2 4 7',
+    leadWave: 'triangle', leadGain: 0.10, leadLen: 1.5, leadOct: 1,
+    bass: '0 - 0 3 - 3 4 - 0 - 0 3 - 3 4 -', bassWave: 'triangle', bassGain: 0.09, bassLen: 1.6,
+    arp: [0, 2, 4], arpEvery: 3, arpWave: 'sine', arpGain: 0.03, arpOct: 1,
+    padGain: 0.026, padWave: 'sine',
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+    drumGain: { kick: 0.14, snare: 0.03, hat: 0.018 }
+  },
+  /* 수정 동굴 — 어둡고 빠른 신스 */
+  cave: {
+    bpm: 136, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4], barLen: 16,
+    lead: '0 - 3 5 - 7 5 3 2 - 0 - 3 2 0 -',
+    leadWave: 'sawtooth', leadGain: 0.058, leadLen: 1.2, leadOct: 0,
+    bass: '0 0 - 0 0 - 0 0 5 5 - 5 5 - 5 5', bassWave: 'square', bassGain: 0.08, bassLen: 0.9,
+    arp: [0, 3, 7], arpEvery: 2, arpWave: 'triangle', arpGain: 0.032, arpOct: 2,
+    padGain: 0.028, padWave: 'sawtooth',
+    kick: 'x..x..x.x..x..x.', snare: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx',
+    drumGain: { kick: 0.17, snare: 0.035, hat: 0.013 }
+  },
+  /* 모래 해변 — 칼립소 리듬 */
+  beach: {
+    bpm: 94, root: 53, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], barLen: 16,
+    lead: '0 2 4 5 - 4 2 - 4 5 7 5 4 2 0 -',
+    leadWave: 'sine', leadGain: 0.10, leadLen: 2.0, leadOct: 1,
+    bass: '0 - 4 - 0 - 4 - 3 - 5 - 3 - 5 -', bassWave: 'triangle', bassGain: 0.095, bassLen: 2.0,
+    arp: [4, 7, 2, 4], arpEvery: 2, arpWave: 'triangle', arpGain: 0.034, arpOct: 1,
+    padGain: 0.024, padWave: 'sine',
+    kick: 'x..x..x...x..x..', snare: '..x..x..x.x..x..', hat: 'x.xxx.x.x.xxx.x.',
+    drumGain: { kick: 0.14, snare: 0.028, hat: 0.02 }
+  },
+  /* 고대 유적 — 신비로운 종소리 */
+  ruins: {
+    bpm: 118, root: 52, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 6, 3, 4], barLen: 16,
+    lead: '0 - 3 - 7 - 6 - 3 - 0 - 3 5 6 -',
+    leadWave: 'triangle', leadGain: 0.10, leadLen: 3.6, leadOct: 1,
+    bass: '0 - - - 6 - - - 3 - - - 4 - - -', bassWave: 'sine', bassGain: 0.11, bassLen: 3.8,
+    arp: [0, 3, 6], arpEvery: 4, arpWave: 'sine', arpGain: 0.032, arpOct: 2,
+    padGain: 0.034, padWave: 'triangle',
+    kick: 'x.......x...x...', snare: '........x.......', hat: '....x.......x...',
+    drumGain: { kick: 0.16, snare: 0.03, hat: 0.012 }
+  },
+  /* 별빛 성전 — 느리고 몽환적인 아르페지오 (드럼 없음) */
+  shrine: {
+    bpm: 78, root: 58, scale: [0, 2, 4, 7, 9], prog: [0, 4, 3, 4], barLen: 16,
+    lead: '0 - 4 - 7 - 4 - 2 - 4 - 7 - 9 -',
+    leadWave: 'sine', leadGain: 0.09, leadLen: 3.2, leadOct: 1,
+    bass: '0 - - - - - - - 4 - - - - - - -', bassWave: 'sine', bassGain: 0.095, bassLen: 4.4,
+    arp: [0, 2, 4, 7], arpEvery: 2, arpWave: 'triangle', arpGain: 0.04, arpOct: 2,
+    padGain: 0.042, padWave: 'sine',
+    kick: '................', snare: '................', hat: '................',
+    drumGain: { kick: 0, snare: 0, hat: 0 }
+  },
+  /* 보스전 — 빠르고 긴장감 있는 곡 */
+  boss: {
+    bpm: 152, root: 48, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 6, 5, 4], barLen: 16,
+    lead: '7 7 6 7 3 - 7 6 5 3 2 0 3 5 6 7',
+    leadWave: 'sawtooth', leadGain: 0.068, leadLen: 0.9, leadOct: 1,
+    bass: '0 0 0 0 0 0 0 0 6 6 6 6 5 5 4 4', bassWave: 'square', bassGain: 0.09, bassLen: 0.8,
+    arp: [0, 3, 5], arpEvery: 1, arpWave: 'square', arpGain: 0.024, arpOct: 2,
+    padGain: 0.03, padWave: 'sawtooth',
+    kick: 'x..x..x.x.x..x.x', snare: '..x...x...x...x.', hat: 'xxxxxxxxxxxxxxxx',
+    drumGain: { kick: 0.19, snare: 0.045, hat: 0.014 }
+  }
+};
+Object.keys(MUSIC_TRACKS).forEach(k => {
+  const t = MUSIC_TRACKS[k];
+  t.lead = musicSeq(t.lead);
+  t.bass = musicSeq(t.bass);
+});
+
+function musicInitBus() {
+  if (!audioCtx) return null;
+  if (Music.bus) return Music.bus;
+  const g = audioCtx.createGain();
+  g.gain.value = 0.0001;
+  try {
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 8;
+    comp.ratio.value = 8;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.2;
+    g.connect(comp);
+    comp.connect(audioCtx.destination);
+  } catch (e) {
+    g.connect(audioCtx.destination);
+  }
+  Music.bus = g;
+  ensureSfxBus();      // 드럼용 노이즈 버퍼 재사용
+  return g;
+}
+
+function musicTone(t, freq, dur, wave, gain, attack) {
+  const bus = Music.bus;
+  if (!bus || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = wave || 'sine';
+  o.frequency.setValueAtTime(Math.max(20, freq), t);
+  const atk = Math.min(Math.max(0.004, attack || 0.012), dur * 0.5);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(bus);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function musicNoise(t, dur, gain, freq, type) {
+  const bus = Music.bus;
+  if (!bus || !audioCtx || !SFX.noise) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = SFX.noise;
+  const flt = audioCtx.createBiquadFilter();
+  flt.type = type || 'highpass';
+  flt.frequency.setValueAtTime(freq || 6000, t);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(Math.max(0.0002, gain), t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt);
+  flt.connect(g);
+  g.connect(bus);
+  src.start(t);
+  src.stop(t + dur + 0.02);
+}
+
+function musicKick(t, gain) {
+  const bus = Music.bus;
+  if (!bus || !audioCtx || !gain) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(148, t);
+  o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  o.connect(g);
+  g.connect(bus);
+  o.start(t);
+  o.stop(t + 0.2);
+}
+
+function musicSnare(t, gain) {
+  if (!gain) return;
+  musicNoise(t, 0.11, gain, 1900, 'bandpass');
+  musicTone(t, 190, 0.09, 'triangle', gain * 0.5, 0.004);
+}
+
+function musicHat(t, gain) {
+  if (!gain) return;
+  musicNoise(t, 0.035, gain, 7800, 'highpass');
+}
+
+function musicPlayStep(step, t, sd, cfg) {
+  const beat = step % 16;
+  const barLen = cfg.barLen || 16;
+  const prog = cfg.prog || [0];
+  const chordDeg = prog[Math.floor(step / barLen) % prog.length] || 0;
+  const sc = cfg.scale;
+
+  const ld = cfg.lead[step % cfg.lead.length];
+  if (ld !== null && ld !== undefined) {
+    const m = cfg.root + musicScaleNote(sc, ld) + 12 * (cfg.leadOct || 0);
+    musicTone(t, musicMtof(m), sd * (cfg.leadLen || 2), cfg.leadWave, cfg.leadGain || 0.09, 0.012);
+  }
+  const bs = cfg.bass[step % cfg.bass.length];
+  if (bs !== null && bs !== undefined) {
+    const m = cfg.root + musicScaleNote(sc, chordDeg + bs) + 12 * (cfg.bassOct == null ? -1 : cfg.bassOct);
+    musicTone(t, musicMtof(m), sd * (cfg.bassLen || 2.4), cfg.bassWave, cfg.bassGain || 0.1, 0.01);
+  }
+  if (cfg.arp && cfg.arp.length && beat % (cfg.arpEvery || 2) === 0) {
+    const k = Math.floor(step / (cfg.arpEvery || 2)) % cfg.arp.length;
+    const m = cfg.root + musicScaleNote(sc, chordDeg + cfg.arp[k]) + 12 * (cfg.arpOct || 1);
+    musicTone(t, musicMtof(m), sd * 1.4, cfg.arpWave || 'sine', cfg.arpGain || 0.04, 0.008);
+  }
+  if (cfg.padGain && beat === 0) {
+    const dur = sd * barLen * 1.05;
+    [0, 2, 4].forEach((k, i) => {
+      const m = cfg.root + musicScaleNote(sc, chordDeg + k) + 12 * (cfg.padOct || 0);
+      musicTone(t, musicMtof(m), dur, cfg.padWave || 'sine', cfg.padGain * (i === 0 ? 1 : 0.72), Math.min(0.35, dur * 0.25));
+    });
+  }
+  const dg = cfg.drumGain || { kick: 0, snare: 0, hat: 0 };
+  if (cfg.kick && cfg.kick.charAt(beat) === 'x') musicKick(t, dg.kick);
+  if (cfg.snare && cfg.snare.charAt(beat) === 'x') musicSnare(t, dg.snare);
+  if (cfg.hat && cfg.hat.charAt(beat) === 'x') musicHat(t, dg.hat);
+}
+
+function musicTick() {
+  if (!Music.playing || !Music.cfg || !audioCtx || !Music.bus || !Save.soundOn) return;
+  const cfg = Music.cfg;
+  const sd = 60 / cfg.bpm / 4;                  // 16분음표 길이
+  if (Music.nextTime < audioCtx.currentTime) Music.nextTime = audioCtx.currentTime + 0.05;
+  let guard = 0;
+  while (Music.nextTime < audioCtx.currentTime + 0.22 && guard++ < 40) {
+    musicPlayStep(Music.step, Music.nextTime, sd, cfg);
+    Music.step += 1;
+    Music.nextTime += sd;
+  }
+}
+
+function musicApplyVolume() {
+  if (!Music.bus || !audioCtx) return;
+  const on = Save.soundOn && Music.playing;
+  const target = on ? MUSIC_VOL * Music.duck : 0.0001;
+  try {
+    const now = audioCtx.currentTime;
+    Music.bus.gain.cancelScheduledValues(now);
+    Music.bus.gain.setTargetAtTime(target, now, 0.1);
+  } catch (e) {
+    Music.bus.gain.value = target;
+  }
+}
+
+/* 트랙 교체 (없는 키는 menu로) */
+function musicPlay(key) {
+  const k = MUSIC_TRACKS[key] ? key : 'menu';
+  const cfg = MUSIC_TRACKS[k];
+  if (Music.track !== k) Music.step = 0;
+  Music.track = k;
+  Music.cfg = cfg;
+  Music.playing = true;
+  if (!audioCtx) return;                        // 아직 사용자 제스처 전 — unlockAudio()가 이어서 시작
+  musicInitBus();
+  if (Music.nextTime < audioCtx.currentTime) Music.nextTime = audioCtx.currentTime + 0.06;
+  if (!Music.timer) Music.timer = setInterval(musicTick, 60);
+  musicApplyVolume();
+}
+
+function musicStop() {
+  Music.playing = false;
+  musicApplyVolume();
+}
+
+function musicDuck(f) {
+  Music.duck = f;
+  musicApplyVolume();
+}
+
+function updateBdaySoundBtn() {
+  const b = document.getElementById('bdaySoundBtn');
+  if (!b) return;
+  const on = Save.soundOn && !!audioCtx && Music.track === 'birthday' && Music.playing;
+  b.textContent = on ? '🔊 축하 음악 끄기' : '🔈 축하 음악 켜기';
+  b.classList.toggle('on', on);
+}
+
 function toast(msg) {
   const wrap = document.getElementById('toastWrap');
   if (!wrap) return;
@@ -779,11 +1086,8 @@ function toast(msg) {
 /* =========================================================================
    데이터: 스타터 · 장비 · 재능 · 바이옴 · 50스테이지
    ========================================================================= */
-const STARTERS = {
-  grass: { name: '매튜 새싹큐브', color: '#63d98a', accent: '#2f8a4b', bonusAtk: 2, bonusHp: 20 },
-  fire:  { name: '파이볼 큐브',   color: '#ff8a4c', accent: '#c94f1c', bonusAtk: 5, bonusHp: 0 },
-  water: { name: '물방울 큐브',   color: '#5ab6ff', accent: '#2574bd', bonusAtk: 3, bonusHp: 12 }
-};
+/* 주인공은 매튜 한 명으로 통일 (이전 3종 스타터 선택 삭제) */
+const HERO = { key: 'matthew', name: '매튜', color: '#63d98a', accent: '#2f8a4b', bonusAtk: 4, bonusHp: 24 };
 
 const GEAR_ITEMS = [
   { id: 'bow_wood', slot: 'weapon', name: '단풍나무 활', color: '#c48645', cost: 0, atk: 8, hp: 0, ptBonus: 0, desc: '기본 무기 · (+8 공격력)' },
@@ -907,7 +1211,7 @@ const SKILLS = [
 const SKILL_BY_ID = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 
 function computeStats() {
-  const st = STARTERS[Save.starter] || STARTERS.grass;
+  const st = HERO;
   let atk = 10 + st.bonusAtk;
   let maxHp = 100 + st.bonusHp;
   let ptMult = 1.0;
@@ -1437,34 +1741,238 @@ function hazardLayout(cfg) {
   );
 }
 
+/* ---------- 바닥 장판 텍스처 (용암 균열 · 소용돌이 · 독늪 기포) ---------- */
+function hazardTexture(type) {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const x = c.getContext('2d');
+  const rnd = mulberry32(type === 'lava' ? 991 : (type === 'water' ? 557 : 313));
+
+  if (type === 'lava') {
+    // 검게 식은 현무암 crust
+    x.fillStyle = '#1b0703';
+    x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 110; i++) {
+      x.fillStyle = rnd() > 0.5 ? 'rgba(72,20,6,.5)' : 'rgba(8,2,1,.65)';
+      x.beginPath();
+      x.arc(rnd() * S, rnd() * S, 4 + rnd() * 20, 0, Math.PI * 2);
+      x.fill();
+    }
+    // 이글이글 타는 균열
+    for (let i = 0; i < 16; i++) {
+      let px = rnd() * S, py = rnd() * S;
+      x.beginPath();
+      x.moveTo(px, py);
+      for (let k = 0; k < 6; k++) {
+        px += (rnd() - 0.5) * 52;
+        py += (rnd() - 0.5) * 52;
+        x.lineTo(px, py);
+      }
+      x.lineCap = 'round';
+      x.strokeStyle = 'rgba(255,74,6,.95)';
+      x.lineWidth = 9 + rnd() * 6;
+      x.stroke();
+      x.strokeStyle = 'rgba(255,214,102,.98)';
+      x.lineWidth = 2.5 + rnd() * 2.5;
+      x.stroke();
+    }
+    // 뜨거운 웅덩이
+    for (let i = 0; i < 12; i++) {
+      const cx = rnd() * S, cy = rnd() * S, r = 8 + rnd() * 22;
+      const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g2.addColorStop(0, 'rgba(255,240,170,.95)');
+      g2.addColorStop(0.45, 'rgba(255,120,20,.85)');
+      g2.addColorStop(1, 'rgba(255,60,0,0)');
+      x.fillStyle = g2;
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    }
+  } else if (type === 'water') {
+    // 깊고 어두운 물 + 소용돌이
+    x.fillStyle = '#04121f';
+    x.fillRect(0, 0, S, S);
+    const g1 = x.createRadialGradient(S / 2, S / 2, 6, S / 2, S / 2, S * 0.62);
+    g1.addColorStop(0, '#0b3f6b');
+    g1.addColorStop(0.55, '#072a4b');
+    g1.addColorStop(1, '#03111e');
+    x.fillStyle = g1;
+    x.fillRect(0, 0, S, S);
+    x.save();
+    x.translate(S / 2, S / 2);
+    for (let i = 0; i < 9; i++) {
+      const rr = 12 + i * 13 + rnd() * 6;
+      x.beginPath();
+      x.arc(0, 0, rr, rnd() * Math.PI, rnd() * Math.PI + Math.PI * (1.1 + rnd() * 0.7));
+      x.strokeStyle = i % 2 ? 'rgba(96,196,255,.42)' : 'rgba(30,110,180,.55)';
+      x.lineWidth = 3 + rnd() * 4;
+      x.stroke();
+    }
+    x.restore();
+    // 거품
+    for (let i = 0; i < 70; i++) {
+      x.fillStyle = rnd() > 0.4 ? 'rgba(210,245,255,.72)' : 'rgba(120,205,255,.55)';
+      x.beginPath();
+      x.arc(rnd() * S, rnd() * S, 1 + rnd() * 3.2, 0, Math.PI * 2);
+      x.fill();
+    }
+  } else {
+    // 독늪 — 끓는 수액과 기포
+    x.fillStyle = '#0d1c06';
+    x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 46; i++) {
+      const cx = rnd() * S, cy = rnd() * S, r = 10 + rnd() * 34;
+      const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g2.addColorStop(0, 'rgba(120,220,60,.55)');
+      g2.addColorStop(0.6, 'rgba(48,120,20,.4)');
+      g2.addColorStop(1, 'rgba(20,50,8,0)');
+      x.fillStyle = g2;
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    }
+    for (let i = 0; i < 30; i++) {
+      const cx = rnd() * S, cy = rnd() * S, r = 4 + rnd() * 12;
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2);
+      x.fillStyle = 'rgba(20,44,8,.85)';
+      x.fill();
+      x.strokeStyle = 'rgba(170,255,110,.9)';
+      x.lineWidth = 2;
+      x.stroke();
+      x.beginPath(); x.arc(cx - r * 0.3, cy - r * 0.3, r * 0.3, 0, Math.PI * 2);
+      x.fillStyle = 'rgba(220,255,170,.75)';
+      x.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/* 장판 위에 떠 있는 ⚠ 경고 표지 */
+function hazardIconTexture(type) {
+  const S = 96;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const x = c.getContext('2d');
+  const col = type === 'lava' ? '#ff7a1a' : (type === 'water' ? '#7fd8ff' : '#a6ef52');
+  x.clearRect(0, 0, S, S);
+  // 삼각형 경고판
+  x.beginPath();
+  x.moveTo(S / 2, 6);
+  x.lineTo(S - 6, S - 12);
+  x.lineTo(6, S - 12);
+  x.closePath();
+  x.fillStyle = col;
+  x.fill();
+  x.lineWidth = 6;
+  x.strokeStyle = 'rgba(10,20,26,.92)';
+  x.stroke();
+  // 느낌표
+  x.fillStyle = '#12222e';
+  x.fillRect(S / 2 - 5, 32, 10, 26);
+  x.beginPath();
+  x.arc(S / 2, 70, 6, 0, Math.PI * 2);
+  x.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function addHazard(h) {
-  let color, emissive, opacity, rimColor;
-  if (h.type === 'lava') { color = '#ff5a1f'; emissive = '#ff2d00'; opacity = 0.96; rimColor = '#ffd166'; }
-  else if (h.type === 'water') { color = '#3aa7ff'; emissive = '#0d5fa8'; opacity = 0.62; rimColor = '#bdf2ff'; }
-  else { color = '#59c22e'; emissive = '#1f6b12'; opacity = 0.74; rimColor = '#c8ff8a'; }
+  const style = h.type === 'lava'
+    ? { tex: hazardTexture('lava'), color: '#ff6a1a', emissive: '#ff3500', emissiveI: 1.9, glow: '#ff9a3c', rim: '#ffe066', spike: '#ff7a1a', opacity: 1.0, under: '#140402', y: 0.045, glowY: 0.055 }
+    : h.type === 'water'
+      ? { tex: hazardTexture('water'), color: '#2a8de0', emissive: '#0b5aa8', emissiveI: 1.15, glow: '#5ccbff', rim: '#c8f6ff', spike: '#8fe6ff', opacity: 0.94, under: '#03121f', y: 0.03, glowY: 0.045 }
+      : { tex: hazardTexture('poison'), color: '#5cc02a', emissive: '#2f7a0c', emissiveI: 1.25, glow: '#a6ef52', rim: '#dcff9a', spike: '#8fe03c', opacity: 0.96, under: '#06180a', y: 0.04, glowY: 0.055 };
 
   const grp = new THREE.Group();
-  const under = new THREE.Mesh(new THREE.CircleGeometry(h.r * 1.06, 36),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color('#0b1a12'), transparent: true, opacity: 0.34, depthWrite: false }));
+
+  // 바닥 그림자 (장판이 바닥에서 떠 보이게)
+  const under = new THREE.Mesh(new THREE.CircleGeometry(h.r * 1.16, 40),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(style.under), transparent: true, opacity: 0.62, depthWrite: false }));
   under.rotation.x = -Math.PI / 2;
   under.position.y = 0.012;
   grp.add(under);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(h.r, 36),
+
+  // 본체 — 균열/소용돌이/기포 텍스처 + 강한 발광
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(h.r, 44),
     new THREE.MeshStandardMaterial({
-      color: new THREE.Color(color), emissive: new THREE.Color(emissive),
-      emissiveIntensity: h.type === 'lava' ? 1.1 : 0.35,
-      roughness: 0.5, metalness: 0.1, transparent: true, opacity, depthWrite: false
+      map: style.tex, emissiveMap: style.tex,
+      color: new THREE.Color(style.color), emissive: new THREE.Color(style.emissive),
+      emissiveIntensity: style.emissiveI,
+      roughness: 0.42, metalness: 0.12,
+      transparent: true, opacity: style.opacity, depthWrite: false
     }));
   disc.rotation.x = -Math.PI / 2;
-  disc.position.y = h.type === 'water' ? 0.02 : 0.04;
-  const rim = new THREE.Mesh(new THREE.RingGeometry(h.r * 0.93, h.r * 1.06, 36),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(rimColor), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  disc.position.y = style.y;
+  grp.add(disc);
+
+  // 빛 번짐 (장판 전체가 이글거리게)
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(h.r * 1.24, 40),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(style.glow), transparent: true, opacity: 0.3,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = style.glowY;
+  grp.add(glow);
+
+  // 위험 테두리 링
+  const rim = new THREE.Mesh(new THREE.RingGeometry(h.r * 0.94, h.r * 1.10, 44),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(style.rim), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
   rim.rotation.x = -Math.PI / 2;
-  rim.position.y = 0.06;
-  grp.add(disc, rim);
+  rim.position.y = 0.075;
+  grp.add(rim);
+
+  // 뾰족한 가시 경계 — 천천히 돌며 "밟지 마" 신호를 준다
+  const spikes = new THREE.Group();
+  const spikeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(style.spike), transparent: true, opacity: 0.92 });
+  const N = 10;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const sp = new THREE.Mesh(GEO.cone, spikeMat);
+    sp.scale.set(0.15, 0.42, 0.15);
+    sp.position.set(Math.cos(a) * h.r * 1.02, 0.16, Math.sin(a) * h.r * 1.02);
+    sp.rotation.z = -Math.cos(a) * 0.45;
+    sp.rotation.x = Math.sin(a) * 0.45;
+    spikes.add(sp);
+  }
+  grp.add(spikes);
+
+  // ⚠ 경고 표지
+  const icon = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: hazardIconTexture(h.type), transparent: true, opacity: 0.95, depthWrite: false
+  }));
+  icon.scale.set(0.92, 0.92, 1);
+  icon.position.set(0, 1.25, 0);
+  grp.add(icon);
+
+  // 불씨(용암) / 기포(물·독)
+  const embers = [];
+  const pMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(style.glow), transparent: true, opacity: 0.9, depthWrite: false });
+  for (let i = 0; i < 6; i++) {
+    const rr = Math.random() * h.r * 0.78;
+    const ang = Math.random() * Math.PI * 2;
+    const m = new THREE.Mesh(GEO.sphere, pMat);
+    const sz = 0.05 + Math.random() * 0.06;
+    m.position.set(Math.cos(ang) * rr, 0.1 + Math.random() * 0.7, Math.sin(ang) * rr);
+    m.scale.setScalar(sz);
+    grp.add(m);
+    embers.push({ mesh: m, baseX: m.position.x, baseZ: m.position.z, y: 0.1 + Math.random() * 0.7, speed: 0.45 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2, size: sz });
+  }
+
   grp.position.set(h.x, 0, h.z);
   arenaGroup.add(grp);
-  h.disc = disc; h.rim = rim; h.grp = grp;
+  h.disc = disc;
+  h.rim = rim;
+  h.grp = grp;
+  h.glow = glow;
+  h.spikes = spikes;
+  h.icon = icon;
+  h.embers = embers;
+  h.style = style;
   Game.hazards.push(h);
 }
 
@@ -2385,6 +2893,10 @@ const Game = {
   burstCd: 0,
   dashCd: 0,
   dashTimer: 0,
+  dashDX: 0,
+  dashDZ: 0,
+  dashPuffCd: 0,
+  dashCount: 0,
   invulnTimer: 0,
   shield: 0,
   shieldTimer: 0,
@@ -2537,7 +3049,7 @@ function clearAll3D() {
    ========================================================================= */
 function updateHud() {
   const cfg = STAGES[Game.stageIdx] || STAGES[0];
-  const stInfo = STARTERS[Save.starter] || STARTERS.grass;
+  const stInfo = HERO;
   const stLabel = document.getElementById('stageLabel');
   if (stLabel) stLabel.textContent = cfg.name;
   const hTitle = document.getElementById('heroTitle');
@@ -2560,6 +3072,16 @@ function updateHud() {
   const expBar = document.getElementById('expBar');
   if (expBar) expBar.style.width = `${Math.max(0, Math.min(100, (Game.exp / Math.max(1, Game.expNeed)) * 100))}%`;
 
+  const dBtn = document.getElementById('dashBtn');
+  if (dBtn) {
+    const dMax = (Game.d && Game.d.dashCdMax) ? Game.d.dashCdMax : 1.3;
+    const left = Math.max(0, Game.dashCd);
+    const leftPct = dMax > 0 ? Math.max(0, Math.min(100, (left / dMax) * 100)) : 0;
+    dBtn.style.setProperty('--cd', leftPct.toFixed(1) + '%');
+    dBtn.classList.toggle('ready', left <= 0.001 && Game.active);
+    dBtn.classList.toggle('cool', left > 0.001);
+    dBtn.innerHTML = left > 0.001 ? `대시<small>${left.toFixed(1)}s</small>` : `대시<small>READY!</small>`;
+  }
   const bBtn = document.getElementById('burstBtn');
   if (bBtn) {
     if (Game.burstCd <= 0) {
@@ -2578,23 +3100,8 @@ function updateHud() {
    스타트 화면
    ========================================================================= */
 function buildStartScreen() {
-  const grid = document.getElementById('starterGrid');
-  if (grid) {
-    grid.innerHTML = '';
-    Object.entries(STARTERS).forEach(([key, info]) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'starterCard' + (Save.starter === key ? ' pick' : '');
-      btn.innerHTML = `<div class="cubeSwatch" style="background:${info.color}"></div><b>${info.name}</b><span>공격 +${info.bonusAtk} · 체력 +${info.bonusHp}</span>`;
-      btn.addEventListener('click', () => {
-        Save.starter = key;
-        persistSave();
-        sfx('tap');
-        buildStartScreen();
-      });
-      grid.appendChild(btn);
-    });
-  }
+  // 주인공은 매튜 하나 — 선택 카드 없이 단일 히어로 카드만 보여 준다.
+  Save.starter = HERO.key;
 
   const sel = document.getElementById('stageSelect');
   if (sel) {
@@ -2810,7 +3317,7 @@ function renderShop(tab) {
 
 function rebuildPlayerMesh() {
   if (!Game.playerMesh) return;
-  const st = STARTERS[Save.starter] || STARTERS.grass;
+  const st = HERO;
   const weaponId = Save.equippedGear.weapon || 'bow_wood';
   const pos = Game.playerMesh.position.clone();
   const yaw = Game.playerMesh.rotation.y;
@@ -3040,7 +3547,9 @@ function startStage(stageId) {
   sfx('tap');
   const idx = Math.max(0, STAGES.findIndex(s => s.id === stageId));
   const cfg = STAGES[idx];
-  const stInfo = STARTERS[Save.starter] || STARTERS.grass;
+  // 스테이지마다 다른 배경음악 — 보스전은 전용 트랙
+  musicPlay(cfg.boss ? 'boss' : (MUSIC_TRACKS[cfg.biome] ? cfg.biome : 'forest'));
+  const stInfo = HERO;
   const weaponId = Save.equippedGear.weapon || 'bow_wood';
 
   Game.perkLv = {};
@@ -3064,6 +3573,9 @@ function startStage(stageId) {
   Game.burstCd = 0;
   Game.dashCd = 0;
   Game.dashTimer = 0;
+  Game.dashDX = 0;
+  Game.dashDZ = 0;
+  Game.dashPuffCd = 0;
   Game.invulnTimer = 0.8;
   Game.hazTimer = 0;
   Game.hazToast = 0;
@@ -4129,14 +4641,58 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
+/* 대시 방향: 조이스틱/키 입력이 있으면 그 방향, 입력이 없으면 캐릭터가 보는 방향 */
+function dashDir() {
+  let dx = 0, dz = 0;
+  if (jmag > 0) { dx = jvx * jmag; dz = jvz * jmag; }
+  else {
+    if (keys['a'] || keys['arrowleft']) dx -= 1;
+    if (keys['d'] || keys['arrowright']) dx += 1;
+    if (keys['w'] || keys['arrowup']) dz -= 1;
+    if (keys['s'] || keys['arrowdown']) dz += 1;
+  }
+  const l = Math.hypot(dx, dz);
+  if (l > 0.01) return { x: dx / l, z: dz / l };
+  const yaw = Game.playerYaw || 0;
+  return { x: Math.sin(yaw), z: Math.cos(yaw) };
+}
+
+function sparkDashBtn() {
+  const b = document.getElementById('dashBtn');
+  if (!b) return;
+  b.classList.remove('buzz');
+  void b.offsetWidth;
+  b.classList.add('buzz');
+  setTimeout(() => b.classList.remove('buzz'), 280);
+}
+
+function spawnDashRing() {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.64, 26),
+    new THREE.MeshBasicMaterial({ color: '#bdf2ff', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(Game.playerX, 0.12, Game.playerZ);
+  fxGroup.add(ring);
+  Game.fx.push({ mesh: ring, life: 0.4, type: 'blast', radius: 3.0 });
+}
+
 function triggerDash() {
-  if (!Game.active || Game.dashCd > 0) return;
+  if (!Game.active || Game.pausedForOverlay || Game.levelPause || Game.eventOpen) return false;
+  if (Game.dashCd > 0) { sparkDashBtn(); return false; }
   unlockAudio();
-  Game.dashTimer = 0.18;
-  Game.invulnTimer = 0.4;
+  const dir = dashDir();
+  Game.dashDX = dir.x;
+  Game.dashDZ = dir.z;
+  Game.dashTimer = 0.24;
+  Game.dashPuffCd = 0;
+  Game.invulnTimer = Math.max(Game.invulnTimer, 0.45);
   Game.dashCd = Game.d ? Game.d.dashCdMax : 1.3;
+  Game.dashCount = (Game.dashCount || 0) + 1;
+  Game.shootPose = 0.1;
   sfx('dash');
-  spawnParticles(Game.playerX, 0.6, Game.playerZ, '#bdf2ff', 6, { speed: 2.2, size: 0.1, life: 0.3 });
+  spawnParticles(Game.playerX, 0.65, Game.playerZ, '#bdf2ff', 9, { speed: 2.6, size: 0.11, life: 0.34, up: 2.4 });
+  spawnDashRing();
+  updateHud();
+  return true;
 }
 
 function triggerBurst() {
@@ -4265,12 +4821,24 @@ function tick(now) {
       Game.shield = Math.min(d.shieldMax, Game.shield + d.shieldMax * dt * 0.5);
     }
 
-    const moveSpd = (isDashing ? 12.0 : d.moveSpd) * (inWater ? 0.6 : 1);
+    const moveSpd = (isDashing ? 16.5 : d.moveSpd) * (inWater ? 0.6 : 1);
     const inputMag = Math.hypot(mx, mz);
-    const dirX = inputMag > 0 ? mx / inputMag : 0;
-    const dirZ = inputMag > 0 ? mz / inputMag : 0;
+    let dirX, dirZ;
+    if (isDashing) {
+      // 대시 중에는 버튼을 누른 순간의 방향(입력이 없으면 바라보는 쪽)으로 반드시 이동한다.
+      dirX = Game.dashDX; dirZ = Game.dashDZ;
+      Game.playerYaw = Math.atan2(dirX, dirZ);
+      Game.dashPuffCd -= dt;
+      if (Game.dashPuffCd <= 0) {
+        Game.dashPuffCd = 0.033;
+        spawnParticles(Game.playerX, 0.5, Game.playerZ, '#bdf2ff', 1, { speed: 0.7, size: 0.13, life: 0.32, up: 1.1 });
+      }
+    } else {
+      dirX = inputMag > 0 ? mx / inputMag : 0;
+      dirZ = inputMag > 0 ? mz / inputMag : 0;
+    }
 
-    if (inputMag > 0) {
+    if (inputMag > 0 || isDashing) {
       const candX = Math.max(-ARENA_HALF + 0.9, Math.min(ARENA_HALF - 0.9, Game.playerX + dirX * moveSpd * dt));
       if (!collidesWithObstacle(candX, Game.playerZ, 0.42)) Game.playerX = candX;
       const candZ = Math.max(-ARENA_HALF + 0.9, Math.min(ARENA_HALF - 0.9, Game.playerZ + dirZ * moveSpd * dt));
@@ -4575,11 +5143,39 @@ function tick(now) {
     // 장판 · 횃불 · 포탈 연출
     Game.hazards.forEach(h => {
       const t = now * 0.002 + h.phase;
+      const st = h.style || {};
       if (h.disc) {
-        h.disc.material.emissiveIntensity = (h.type === 'lava' ? 1.0 : 0.45) + Math.sin(t * 2.2) * 0.25;
-        if (h.type === 'water') h.disc.material.opacity = 0.5 + Math.sin(t * 1.6) * 0.1;
+        h.disc.material.emissiveIntensity = (st.emissiveI || 1) + Math.sin(t * 2.4) * (h.type === 'lava' ? 0.75 : 0.3);
+        if (h.type === 'lava') {
+          const sc = 1 + Math.sin(t * 1.8) * 0.03;      // 끓어오르는 맥동
+          h.disc.scale.set(sc, sc, 1);
+        } else if (h.type === 'water') {
+          h.disc.rotation.z += dt * 0.55;               // 소용돌이 회전
+        } else {
+          h.disc.rotation.z -= dt * 0.16;
+        }
       }
-      if (h.rim) h.rim.material.opacity = 0.4 + Math.sin(t * 2.6) * 0.2;
+      if (h.glow) {
+        h.glow.material.opacity = 0.2 + Math.abs(Math.sin(t * 1.7)) * (h.type === 'lava' ? 0.45 : 0.22);
+        const gs = 1 + Math.sin(t * 1.7) * 0.055;
+        h.glow.scale.set(gs, gs, 1);
+      }
+      if (h.rim) h.rim.material.opacity = 0.55 + Math.sin(t * 2.8) * 0.3;
+      if (h.spikes) h.spikes.rotation.y += dt * (h.type === 'lava' ? 0.55 : 0.28);
+      if (h.icon) {
+        h.icon.position.y = 1.22 + Math.sin(t * 2.1) * 0.1;
+        h.icon.material.opacity = 0.72 + Math.sin(t * 3.3) * 0.26;
+      }
+      if (h.embers) {
+        h.embers.forEach(em => {
+          em.y += em.speed * dt;
+          if (em.y > 1.15) em.y = 0.08;
+          const wob = Math.sin(t * 2.2 + em.phase) * 0.12;
+          em.mesh.position.set(em.baseX + wob, em.y, em.baseZ + Math.cos(t * 1.9 + em.phase) * 0.12);
+          const k = 0.75 + Math.min(0.6, (1.15 - em.y) * 0.5);
+          em.mesh.scale.setScalar(em.size * k);
+        });
+      }
     });
     Game.torches.forEach(tr => {
       const f = 0.75 + Math.sin(now * 0.01 + tr.phase) * 0.25;
@@ -4732,9 +5328,29 @@ function startBdayVideo() {
       }
     };
     vid.onloadeddata = () => { if (stEl) stEl.style.display = 'none'; };
+    // 영상 재생/일시정지/음소거에 축하 BGM을 맞춰 붙인다.
+    vid.onplay = () => {
+      if (Music.track === 'birthday') { Music.playing = true; musicApplyVolume(); }
+      updateBdaySoundBtn();
+    };
+    vid.onpause = () => {
+      if (bdayOverlay && !bdayOverlay.classList.contains('hidden') && Music.track === 'birthday') {
+        Music.playing = false;
+        musicApplyVolume();
+      }
+    };
+    vid.onvolumechange = () => {
+      const hasAudio = (vid.webkitAudioDecodedByteCount > 0) || vid.mozHasAudio === true ||
+        !!(vid.audioTracks && vid.audioTracks.length);
+      musicDuck(vid.muted || !hasAudio ? 1 : 0.45);
+      updateBdaySoundBtn();
+    };
     vid.currentTime = 0;
     vid.play().catch(() => {});
   }
+  musicPlay('birthday');
+  musicDuck(1);
+  updateBdaySoundBtn();
   bdayStartTime = performance.now();
   if (bdayAnimId) cancelAnimationFrame(bdayAnimId);
   if (!bdayCtx) return;
@@ -4775,12 +5391,12 @@ function startBdayVideo() {
     bdayCtx.ellipse(cx, baseY - 94, 7, flameH * 0.65, 0, 0, Math.PI * 2);
     bdayCtx.fill();
 
-    const st = STARTERS[Save.starter] || STARTERS.grass;
+    const st = HERO;
     const hopL = Math.abs(Math.sin(elapsed * 5)) * 12;
     const hopR = Math.abs(Math.cos(elapsed * 5)) * 12;
     bdayCtx.fillStyle = st.color;
     bdayCtx.fillRect(cx - 122, baseY - 36 - hopL, 34, 34);
-    bdayCtx.fillStyle = '#6ec2ff';
+    bdayCtx.fillStyle = st.accent;
     bdayCtx.fillRect(cx + 88, baseY - 36 - hopR, 34, 34);
 
     confetti.forEach(p => {
@@ -4814,6 +5430,8 @@ function goToStartScreen() {
   buildStartScreen();
   const startOv = document.getElementById('startOverlay');
   if (startOv) startOv.classList.remove('hidden');
+  musicPlay('menu');
+  updateBdaySoundBtn();
 }
 
 /* =========================================================================
@@ -4834,6 +5452,29 @@ function resizeRenderer() {
 window.addEventListener('resize', resizeRenderer);
 resizeRenderer();
 
+/* 오프닝 축하 BGM 켜기/끄기 — 브라우저 자동재생 정책상 이 한 번의 터치로 영상과 음악이 함께 살아난다 */
+(function bindBdaySound() {
+  const b = document.getElementById('bdaySoundBtn');
+  if (!b) return;
+  b.addEventListener('click', ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const on = Save.soundOn && !!audioCtx && Music.playing && Music.track === 'birthday';
+    Save.soundOn = !on;
+    if (Save.soundOn) {
+      unlockAudio();
+      if (Music.track === 'birthday') { Music.playing = true; musicApplyVolume(); }
+    } else {
+      Music.playing = false;
+      musicApplyVolume();
+    }
+    persistSave();
+    const snd = document.getElementById('sndBtn');
+    if (snd) snd.textContent = Save.soundOn ? '♪ ON' : '♪ OFF';
+    updateBdaySoundBtn();
+  });
+})();
+
 document.getElementById('bdaySkipBtn').addEventListener('click', goToStartScreen);
 document.getElementById('bdayNextBtn').addEventListener('click', goToStartScreen);
 document.getElementById('replayBdayBtn').addEventListener('click', () => {
@@ -4849,7 +5490,23 @@ document.getElementById('openShopFromStart').addEventListener('click', () => ope
 document.getElementById('closeShopBtn').addEventListener('click', closeShop);
 document.getElementById('openTreeBtn').addEventListener('click', openTree);
 document.getElementById('closeTreeBtn').addEventListener('click', closeTree);
-document.getElementById('dashBtn').addEventListener('click', triggerDash);
+/* 대시 버튼 — 모바일 터치(조이스틱 멀티터치 포함)와 마우스 클릭 모두에서 확실히 발동 */
+(function bindDashButton() {
+  const btn = document.getElementById('dashBtn');
+  if (!btn) return;
+  let lastTap = 0;
+  function onTap(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const nowMs = performance.now();
+    if (nowMs - lastTap < 90) return;   // pointerdown/touchstart/click 중복 호출 방지
+    lastTap = nowMs;
+    triggerDash();
+  }
+  btn.addEventListener('pointerdown', onTap, { passive: false });
+  btn.addEventListener('touchstart', onTap, { passive: false });
+  btn.addEventListener('click', onTap);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+})();
 document.getElementById('burstBtn').addEventListener('click', triggerBurst);
 document.querySelectorAll('.shopTabs .tabBtn').forEach(b => {
   b.addEventListener('click', () => { sfx('tap'); renderShop(b.getAttribute('data-tab')); });
