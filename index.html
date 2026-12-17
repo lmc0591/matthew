@@ -289,7 +289,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <canvas id="bdayCanvas" width="440" height="214" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block"></canvas>
     </div>
     <div class="bdayCaption" id="bdayCaption">♪ 생일 축하합니다, 사랑하는 매튜! ♪</div>
-    <div class="bdaySub" id="bdaySub">이동은 회피, 멈추면 자동 사격! 포인트로 장비를 강화해요.</div>
+    <div class="bdaySub" id="bdaySub">이동은 회피, 멈추면 자동 사격! · 영상 소리는 오른쪽 위 버튼으로 켜요</div>
     <div class="bdayBtns">
       <button class="btnGhost" id="bdaySkipBtn">바로 스타트 화면으로</button>
       <button class="btnPrimary" id="bdayNextBtn">게임 스타트 화면으로 ▶</button>
@@ -1070,11 +1070,9 @@ function updateBdaySoundBtn() {
   const b = document.getElementById('bdaySoundBtn');
   if (!b) return;
   const vid = document.getElementById('bdayVideo');
-  // 실제로 소리가 나는 상태일 때만 '켜짐' (자동재생 정책으로 멈춰 있으면 '켜기'로 안내)
-  const running = !!audioCtx && audioCtx.state === 'running';
-  const on = !!(running && Save.soundOn &&
-    ((vid && !vid.muted) || (Music.playing && Music.track === 'birthday' && Music.duck > 0)));
-  b.textContent = on ? '🔊 오프닝 소리 끄기' : '🔈 축하 음악 켜기';
+  // 버튼은 '영상 소리'를 여닫는다. 음소거 상태에서는 축하 BGM이 대신 흐른다.
+  const on = !!(vid && !vid.muted);
+  b.textContent = on ? '🔊 영상 소리 끄기' : '🔈 영상 소리 켜기';
   b.classList.toggle('on', on);
 }
 
@@ -5471,19 +5469,17 @@ resizeRenderer();
     ev.preventDefault();
     ev.stopPropagation();
     const vid = document.getElementById('bdayVideo');
-    const running = !!audioCtx && audioCtx.state === 'running';
-    const wasOn = !!(running && Save.soundOn && ((vid && !vid.muted) || Music.playing));
-    const turningOn = !wasOn;
-    Save.soundOn = turningOn;
-    if (turningOn) {
+    if (!vid) return;
+    if (vid.muted) {
+      // 영상 소리 켜기 — 이 한 번의 터치로 자동재생 잠금이 풀리고 영상 음원이 들린다.
+      Save.soundOn = true;
       unlockAudio();
-      if (Music.track === 'birthday') { Music.playing = true; }
-      if (vid) { vid.muted = false; if (vid.paused) vid.play().catch(() => {}); }
-      musicApplyVolume();
+      if (Music.track === 'birthday') Music.playing = true;
+      vid.muted = false;
+      if (vid.paused) vid.play().catch(() => {});
     } else {
-      if (vid) vid.muted = true;
-      Music.playing = false;
-      musicApplyVolume();
+      // 영상 소리 끄기 — 볼륨 변화 이벤트가 축하 BGM을 되돌린다.
+      vid.muted = true;
     }
     persistSave();
     const snd = document.getElementById('sndBtn');
