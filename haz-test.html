@@ -2525,11 +2525,22 @@ document.getElementById('sndBtn').addEventListener('click', () => {
 
 syncSoundButton();
 recalc();
-const __stage = parseInt((new URLSearchParams(location.search)).get('stage') || '0', 10);
-if (__stage > 0) {
+const __q = new URLSearchParams(location.search);
+const __stage = parseInt(__q.get('stage') || '0', 10);
+const __boss = parseInt(__q.get('boss') || '0', 10);
+if (__stage > 0 || __boss > 0) {
   Save.unlockedStage = TOTAL_STAGES; persistSave();
   ['bdayOverlay','startOverlay','resultOverlay','levelOverlay'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
-  startStage(__stage);
+  const target = __boss > 0 ? __boss : __stage;
+  startStage(target);
+  if (__boss > 0) {
+    const c = STAGES[__boss - 1];
+    Game.wave = c.waveCount;
+    spawnWave(c, c.waveCount);
+  }
+  setInterval(() => {
+    document.title = 'E' + Game.enemies.length + ' B' + Game.enemies.filter(e => e.isBoss).length + ' EL' + Game.enemies.filter(e => e.isElite).length + ' W' + Game.wave + ' BB' + document.querySelectorAll('.entBar.boss').length;
+  }, 400);
 } else { startBdayVideo(); }
 </script>
 
