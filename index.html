@@ -142,9 +142,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   <div class="cinemaBox">
     <div class="kicker">MATTHEW BIRTHDAY SPECIAL</div>
     <h1 class="title" style="font-size:1.35rem;margin-top:2px">매튜 생일 축하해!</h1>
-    <canvas id="bdayCanvas" width="440" height="230"></canvas>
-    <div class="bdayCaption" id="bdayCaption">생일 축하 파티 준비 중…</div>
-    <div class="bdaySub" id="bdaySub">아빠가 만든 특별한 큐브몬 스테이지 모험에 초대해요!</div>
+    <div style="position:relative;width:100%;height:230px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,209,102,.35);background:#0a1929">
+      <video id="bdayVideo" src="birthday-intro.mp4" autoplay muted loop playsinline controls style="position:relative;z-index:2;width:100%;height:100%;object-fit:cover;display:block"></video>
+      <canvas id="bdayCanvas" width="440" height="230" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block"></canvas>
+    </div>
+    <div class="bdayCaption" id="bdayCaption">♪ 생일 축하합니다, 사랑하는 매튜! ♪</div>
+    <div class="bdaySub" id="bdaySub">다운로드한 영상을 <code>birthday-intro.mp4</code>로 저장하면 바로 재생돼요!</div>
     <div class="bdayBtns">
       <button class="btnGhost" id="bdaySkipBtn">바로 스타트 화면으로</button>
       <button class="btnPrimary" id="bdayNextBtn">게임 스타트 화면으로 ▶</button>
@@ -370,6 +373,11 @@ const confetti = Array.from({ length: 48 }, (_, i) => ({
 function startBdayVideo() {
   bdayOverlay.classList.remove('hidden');
   document.getElementById('startOverlay').classList.add('hidden');
+  const vid = document.getElementById('bdayVideo');
+  if (vid) {
+    vid.currentTime = 0;
+    vid.play().catch(() => {});
+  }
   bdayStartTime = performance.now();
   if (bdayAnimId) cancelAnimationFrame(bdayAnimId);
 
@@ -444,6 +452,8 @@ function startBdayVideo() {
 
 function goToStartScreen() {
   if (bdayAnimId) cancelAnimationFrame(bdayAnimId);
+  const vid = document.getElementById('bdayVideo');
+  if (vid) { try { vid.pause(); } catch (e) {} }
   bdayOverlay.classList.add('hidden');
   document.getElementById('resultOverlay').classList.add('hidden');
   buildStartScreen();
