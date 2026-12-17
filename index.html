@@ -2284,11 +2284,25 @@ function tick(now) {
       const dz = Game.playerZ - en.z;
       const dist = Math.hypot(dx, dz) || 1;
       const contactR = en.isBoss ? 1.7 : (en.isElite ? 1.35 : 1.1);
+      const rush = Game.enemies.length <= 2 ? 1.7 : 1;   // 마지막 몇 마리는 돌직해서 빨리 붙음
       if (dist > contactR * 0.9) {
-        const stepX = (dx / dist) * en.speed * spdMul * dt;
-        const stepZ = (dz / dist) * en.speed * spdMul * dt;
-        if (!collidesWithObstacle(en.x + stepX, en.z, 0.5)) en.x += stepX;
-        if (!collidesWithObstacle(en.x, en.z + stepZ, 0.5)) en.z += stepZ;
+        const stepX = (dx / dist) * en.speed * spdMul * rush * dt;
+        const stepZ = (dz / dist) * en.speed * spdMul * rush * dt;
+        const okX = !collidesWithObstacle(en.x + stepX, en.z, 0.5);
+        const okZ = !collidesWithObstacle(en.x, en.z + stepZ, 0.5);
+        if (okX && okZ) {
+          en.x += stepX;
+          en.z += stepZ;
+        } else if (okX) {
+          en.x += stepX;
+        } else if (okZ) {
+          en.z += stepZ;
+        } else {
+          // 장애물에 막히면 옆으로 돌아가기
+          const px = -stepZ, pz = stepX;
+          if (!collidesWithObstacle(en.x + px, en.z + pz, 0.5)) { en.x += px; en.z += pz; }
+          else if (!collidesWithObstacle(en.x - px, en.z - pz, 0.5)) { en.x -= px; en.z -= pz; }
+        }
       }
       const bob = Math.abs(Math.sin(now * 0.008 + i)) * 0.08;
       en.mesh.position.set(en.x, bob, en.z);
