@@ -162,7 +162,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <img src="cover.jpg" alt="큐브몬 섬 표지" class="coverMini" onerror="this.style.display='none'">
     <div class="kicker">CUBEMON ARCHER STAGE</div>
     <h1 class="title">매튜의 큐브몬 아처</h1>
-    <p class="desc">궁수의전설2처럼 스테이지를 돌파하고 포인트를 모아 장비를 업그레이드하세요!</p>
+    <p class="desc">스테이지를 돌파하고 포인트를 모아 장비를 업그레이드하세요!</p>
 
     <div class="starterGrid" id="starterGrid"></div>
 
@@ -186,6 +186,174 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
 <script>
 (function(){
+  var KEY = 'mcb_archero_v1/save';
+  var STARTER_META = {
+    grass: { name: '매튜 새싹큐브', color: '#63d98a', bonusAtk: 2, bonusHp: 15 },
+    fire:  { name: '파이볼 큐브',   color: '#ff8a4c', bonusAtk: 5, bonusHp: 0 },
+    water: { name: '물방울 큐브',   color: '#5ab6ff', bonusAtk: 3, bonusHp: 10 }
+  };
+  var STAGE_META = [
+    { id: 1, name: '1단계 · 해맑은 숲길', floor: '#58a84b', rim: '#3c7a33', waveCount: 2, enemiesPerWave: 4, enemyHp: 22, enemyAtk: 6, rewardPts: 70, boss: false },
+    { id: 2, name: '2단계 · 수정 동굴 입구', floor: '#5b6882', rim: '#3b4559', waveCount: 2, enemiesPerWave: 5, enemyHp: 32, enemyAtk: 8, rewardPts: 100, boss: false },
+    { id: 3, name: '3단계 · 반짝이는 모래해변', floor: '#e5cf98', rim: '#b89e64', waveCount: 3, enemiesPerWave: 5, enemyHp: 42, enemyAtk: 10, rewardPts: 140, boss: true },
+    { id: 4, name: '4단계 · 별빛 수호자의 신전', floor: '#4c6d8c', rim: '#2e4761', waveCount: 3, enemiesPerWave: 6, enemyHp: 56, enemyAtk: 13, rewardPts: 200, boss: true }
+  ];
+  var GEAR_META = [
+    { id: 'bow_wood', slot: 'weapon', name: '단풍나무 새총', color: '#c48645', cost: 0, atk: 6, hp: 0, ptBonus: 0, desc: '기본 무기 · 빠른 큐브탄 발사 (+6 공격력)' },
+    { id: 'bow_crystal', slot: 'weapon', name: '수정 쌍발 활', color: '#6be3f0', cost: 110, atk: 13, hp: 0, ptBonus: 0.1, desc: '수정 빛이 감도는 활 (+13 공격력, 포인트 +10%)' },
+    { id: 'bow_star', slot: 'weapon', name: '생일별빛 대포', color: '#ffd166', cost: 220, atk: 22, hp: 10, ptBonus: 0.2, desc: '강력한 황금 큐브탄 (+22 공격력, 체력 +10, 포인트 +20%)' },
+    { id: 'armor_leaf', slot: 'armor', name: '초록 새싹 망토', color: '#63d98a', cost: 90, atk: 0, hp: 35, ptBonus: 0, desc: '가벼운 모험 망토 (+35 최대 체력)' },
+    { id: 'armor_guard', slot: 'armor', name: '수호자 큐브 갑옷', color: '#5ab6ff', cost: 180, atk: 4, hp: 70, ptBonus: 0.1, desc: '튼튼한 방어 갑옷 (+70 체력, +4 공격력, 포인트 +10%)' },
+    { id: 'charm_lucky', slot: 'charm', name: '매튜 행운 뱃지', color: '#ff8a4c', cost: 140, atk: 5, hp: 25, ptBonus: 0.35, desc: '생일 행운 부적 (+35% 포인트 획득, 공격 +5, 체력 +25)' }
+  ];
+
+  function readSave() {
+    var def = {
+      starter: 'grass',
+      points: 120,
+      unlockedStage: 1,
+      ownedGear: ['bow_wood'],
+      equippedGear: { weapon: 'bow_wood', armor: null, charm: null },
+      soundOn: true
+    };
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return def;
+      var p = JSON.parse(raw);
+      def.starter = p.starter || def.starter;
+      def.points = typeof p.points === 'number' ? p.points : def.points;
+      def.unlockedStage = typeof p.unlockedStage === 'number' ? p.unlockedStage : def.unlockedStage;
+      def.ownedGear = Array.isArray(p.ownedGear) ? p.ownedGear : def.ownedGear;
+      def.equippedGear = Object.assign({ weapon: 'bow_wood', armor: null, charm: null }, p.equippedGear || {});
+      def.soundOn = p.soundOn !== undefined ? !!p.soundOn : def.soundOn;
+    } catch (e) {}
+    return def;
+  }
+  function writeSave(s) {
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    if (typeof window.__MCB_SYNC_SAVE__ === 'function') {
+      try { window.__MCB_SYNC_SAVE__(s); } catch (e) {}
+    }
+  }
+
+  function calcStats(s) {
+    var st = STARTER_META[s.starter] || STARTER_META.grass;
+    var atk = 12 + st.bonusAtk;
+    var maxHp = 100 + st.bonusHp;
+    var ptMult = 1.0;
+    ['weapon', 'armor', 'charm'].forEach(function(slot) {
+      var gid = s.equippedGear[slot];
+      for (var i = 0; i < GEAR_META.length; i++) {
+        if (GEAR_META[i].id === gid) {
+          atk += GEAR_META[i].atk;
+          maxHp += GEAR_META[i].hp;
+          ptMult += GEAR_META[i].ptBonus;
+        }
+      }
+    });
+    return { atk: atk, maxHp: maxHp, ptMult: ptMult };
+  }
+
+  function renderStartUI() {
+    var s = readSave();
+    var grid = document.getElementById('starterGrid');
+    if (grid) {
+      grid.innerHTML = '';
+      Object.keys(STARTER_META).forEach(function(k) {
+        var info = STARTER_META[k];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'starterCard' + (s.starter === k ? ' pick' : '');
+        btn.innerHTML = '<div class="cubeSwatch" style="background:' + info.color + '"></div><b>' + info.name + '</b><span>공격 +' + info.bonusAtk + ' · 체력 +' + info.bonusHp + '</span>';
+        btn.addEventListener('click', function() {
+          s.starter = k;
+          writeSave(s);
+          renderStartUI();
+        });
+        grid.appendChild(btn);
+      });
+    }
+    var sel = document.getElementById('stageSelect');
+    if (sel) {
+      sel.innerHTML = '';
+      STAGE_META.forEach(function(st) {
+        var opt = document.createElement('option');
+        opt.value = st.id;
+        var locked = st.id > s.unlockedStage;
+        opt.disabled = locked;
+        opt.textContent = locked ? (st.name + ' (잠김)') : st.name;
+        if (st.id === Math.min(s.unlockedStage, STAGE_META.length)) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+    var eqCount = 0;
+    ['weapon', 'armor', 'charm'].forEach(function(sl) { if (s.equippedGear[sl]) eqCount++; });
+    var stBox = document.getElementById('startStats');
+    if (stBox) {
+      stBox.innerHTML = '<span>보유 포인트: ★ ' + s.points + ' P</span><span>장착 장비: ' + eqCount + '개</span>';
+    }
+    var ptsHud = document.getElementById('ptsText');
+    if (ptsHud) ptsHud.textContent = '★ ' + s.points + ' P';
+    var stHud = STARTER_META[s.starter] || STARTER_META.grass;
+    var heroHud = document.getElementById('heroTitle');
+    if (heroHud) heroHud.textContent = stHud.name;
+  }
+
+  function renderShopUI() {
+    var s = readSave();
+    var stats = calcStats(s);
+    var sum = document.getElementById('shopSummary');
+    if (sum) {
+      sum.innerHTML = '<span>보유 포인트: <b style="color:#ffd166">★ ' + s.points + ' P</b></span><span>총 공격력: <b>' + stats.atk + '</b></span><span>총 체력: <b>' + stats.maxHp + '</b></span>';
+    }
+    var list = document.getElementById('shopList');
+    if (!list) return;
+    list.innerHTML = '';
+    GEAR_META.forEach(function(item) {
+      var owned = s.ownedGear.indexOf(item.id) >= 0;
+      var equipped = s.equippedGear[item.slot] === item.id;
+      var canAfford = s.points >= item.cost;
+      var row = document.createElement('div');
+      row.className = 'gearRow';
+      var btnHtml = '';
+      if (equipped) {
+        btnHtml = '<button type="button" class="buyBtn eq" disabled>장착 중</button>';
+      } else if (owned) {
+        btnHtml = '<button type="button" class="buyBtn eq" data-eq="' + item.id + '">장착하기</button>';
+      } else {
+        btnHtml = '<button type="button" class="buyBtn" data-buy="' + item.id + '"' + (canAfford ? '' : ' disabled') + '>★ ' + item.cost + ' P 구매</button>';
+      }
+      row.innerHTML = '<div class="gearBadge" style="background:' + item.color + '">' + (item.slot === 'weapon' ? '활' : (item.slot === 'armor' ? '갑' : '★')) + '</div>' +
+        '<div class="gearInfo"><b>' + item.name + '</b><small>' + item.desc + '</small></div>' + btnHtml;
+      list.appendChild(row);
+    });
+
+    Array.prototype.slice.call(list.querySelectorAll('[data-buy]')).forEach(function(b) {
+      b.addEventListener('click', function() {
+        var id = b.getAttribute('data-buy');
+        var g = GEAR_META.filter(function(x){ return x.id === id; })[0];
+        if (!g || s.ownedGear.indexOf(id) >= 0 || s.points < g.cost) return;
+        s.points -= g.cost;
+        s.ownedGear.push(id);
+        s.equippedGear[g.slot] = id;
+        writeSave(s);
+        renderShopUI();
+        renderStartUI();
+      });
+    });
+    Array.prototype.slice.call(list.querySelectorAll('[data-eq]')).forEach(function(b) {
+      b.addEventListener('click', function() {
+        var id = b.getAttribute('data-eq');
+        var g = GEAR_META.filter(function(x){ return x.id === id; })[0];
+        if (!g) return;
+        s.equippedGear[g.slot] = id;
+        writeSave(s);
+        renderShopUI();
+        renderStartUI();
+      });
+    });
+  }
+
   function showStartFromBday() {
     var vid = document.getElementById('bdayVideo');
     if (vid) { try { vid.pause(); } catch (e) {} }
@@ -194,16 +362,180 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var res = document.getElementById('resultOverlay');
     if (bday) bday.classList.add('hidden');
     if (res) res.classList.add('hidden');
+    renderStartUI();
     if (start) start.classList.remove('hidden');
-    if (typeof window.__MCB_OPEN_START__ === 'function') {
-      try { window.__MCB_OPEN_START__(); } catch (e) {}
+  }
+
+  function openShopModal() {
+    renderShopUI();
+    var sh = document.getElementById('shopOverlay');
+    if (sh) sh.classList.remove('hidden');
+  }
+
+  function closeShopModal() {
+    var sh = document.getElementById('shopOverlay');
+    if (sh) sh.classList.add('hidden');
+    renderStartUI();
+  }
+
+  function launchSelectedStage() {
+    var sel = document.getElementById('stageSelect');
+    var chosenId = parseInt(sel && sel.value ? sel.value : '1', 10) || 1;
+    var start = document.getElementById('startOverlay');
+    if (start) start.classList.add('hidden');
+    if (typeof window.__MCB_LAUNCH_STAGE__ === 'function') {
+      window.__MCB_LAUNCH_STAGE__(chosenId);
+    } else {
+      startFallback2DStage(chosenId);
     }
   }
+
+  // Fallback 2D stage archer loop in case external module CDN is blocked
+  function startFallback2DStage(stageId) {
+    var cfg = STAGE_META.filter(function(x){ return x.id === stageId; })[0] || STAGE_META[0];
+    var s = readSave();
+    var stats = calcStats(s);
+    var stInfo = STARTER_META[s.starter] || STARTER_META.grass;
+    var cv = document.getElementById('sceneCanvas');
+    if (!cv) return;
+    var vp = document.getElementById('viewport');
+    cv.width = Math.max(300, vp ? vp.clientWidth : window.innerWidth);
+    cv.height = Math.max(240, vp ? vp.clientHeight : window.innerHeight - 90);
+    var g = cv.getContext('2d');
+    if (!g) return;
+
+    var hp = stats.maxHp, maxHp = stats.maxHp, atk = stats.atk;
+    var px = cv.width / 2, pz = cv.height * 0.72, fireT = 0, running = true;
+    var enemies = [];
+    for (var i = 0; i < cfg.enemiesPerWave; i++) {
+      enemies.push({
+        x: (cv.width * 0.2) + (i / Math.max(1, cfg.enemiesPerWave - 1)) * (cv.width * 0.6),
+        y: 90 + (i % 2) * 45,
+        hp: cfg.enemyHp,
+        maxHp: cfg.enemyHp,
+        atk: cfg.enemyAtk,
+        col: ['#ff7a6b', '#b983ff', '#62d2e8', '#ffa94d'][i % 4]
+      });
+    }
+    var bullets = [];
+    var kMap = {};
+    window.addEventListener('keydown', function(e){ kMap[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', function(e){ kMap[e.key.toLowerCase()] = false; });
+
+    document.getElementById('stageLabel').textContent = cfg.name;
+    document.getElementById('heroTitle').textContent = stInfo.name;
+    document.getElementById('banner').textContent = cfg.name + ' 진행 중!';
+
+    function frame() {
+      if (!running) return;
+      var spd = 4.2;
+      if (kMap['a'] || kMap['arrowleft']) px -= spd;
+      if (kMap['d'] || kMap['arrowright']) px += spd;
+      if (kMap['w'] || kMap['arrowup']) pz -= spd;
+      if (kMap['s'] || kMap['arrowdown']) pz += spd;
+      px = Math.max(28, Math.min(cv.width - 28, px));
+      pz = Math.max(70, Math.min(cv.height - 28, pz));
+
+      g.fillStyle = '#0e2436';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.strokeStyle = 'rgba(135,208,240,0.12)';
+      g.strokeRect(20, 50, cv.width - 40, cv.height - 70);
+
+      var target = enemies[0];
+      fireT += 0.016;
+      if (target && fireT >= 0.45) {
+        fireT = 0;
+        var ang = Math.atan2(target.y - pz, target.x - px);
+        bullets.push({ x: px, y: pz, vx: Math.cos(ang) * 8.5, vy: Math.sin(ang) * 8.5, dmg: atk });
+      }
+
+      for (var bi = bullets.length - 1; bi >= 0; bi--) {
+        var b = bullets[bi];
+        b.x += b.vx; b.y += b.vy;
+        g.fillStyle = '#ffd166';
+        g.fillRect(b.x - 4, b.y - 4, 8, 8);
+        var hit = false;
+        for (var ei = enemies.length - 1; ei >= 0; ei--) {
+          var en = enemies[ei];
+          if (Math.hypot(b.x - en.x, b.y - en.y) < 22) {
+            en.hp -= b.dmg; hit = true;
+            if (en.hp <= 0) {
+              enemies.splice(ei, 1);
+              s.points += Math.round(15 * stats.ptMult);
+              writeSave(s);
+            }
+            break;
+          }
+        }
+        if (hit || b.x < 0 || b.x > cv.width || b.y < 0 || b.y > cv.height) bullets.splice(bi, 1);
+      }
+
+      for (var i2 = 0; i2 < enemies.length; i2++) {
+        var e2 = enemies[i2];
+        var dx = px - e2.x, dy = pz - e2.y, d = Math.hypot(dx, dy) || 1;
+        e2.x += (dx / d) * 1.1; e2.y += (dy / d) * 1.1;
+        g.fillStyle = e2.col;
+        g.fillRect(e2.x - 16, e2.y - 16, 32, 32);
+        if (d < 24) {
+          hp = Math.max(0, hp - e2.atk * 0.05);
+          if (hp <= 0) {
+            running = false;
+            var ro = document.getElementById('resultOverlay');
+            document.getElementById('resTitle').textContent = '다시 도전해 봐요!';
+            document.getElementById('resDesc').textContent = '장비 상점에서 능력을 올려 보세요.';
+            document.getElementById('resStats').innerHTML = '<span>보유 포인트: ★ ' + s.points + ' P</span>';
+            document.getElementById('resBtns').innerHTML = '<button type="button" class="btnPrimary" onclick="window.__MCB_SHOW_START__()">스타트 화면으로</button>';
+            if (ro) ro.classList.remove('hidden');
+            return;
+          }
+        }
+      }
+
+      g.fillStyle = stInfo.color;
+      g.fillRect(px - 18, pz - 18, 36, 36);
+
+      document.getElementById('hpText').textContent = Math.round(hp) + ' / ' + maxHp;
+      document.getElementById('hpBar').style.width = ((hp / maxHp) * 100) + '%';
+      document.getElementById('ptsText').textContent = '★ ' + s.points + ' P';
+      document.getElementById('waveText').textContent = '남은 큐브몬: ' + enemies.length + '마리';
+
+      if (enemies.length === 0) {
+        running = false;
+        s.points += Math.round(cfg.rewardPts * stats.ptMult);
+        if (cfg.id + 1 <= STAGE_META.length) s.unlockedStage = Math.max(s.unlockedStage, cfg.id + 1);
+        writeSave(s);
+        var ro2 = document.getElementById('resultOverlay');
+        document.getElementById('resTitle').textContent = cfg.name + ' 클리어!';
+        document.getElementById('resDesc').textContent = '포인트를 획득했어요! 상점에서 새 장비를 확인해 보세요.';
+        document.getElementById('resStats').innerHTML = '<span>총 보유: ★ ' + s.points + ' P</span>';
+        document.getElementById('resBtns').innerHTML = '<button type="button" class="btnPrimary" onclick="window.__MCB_SHOW_START__()">스타트 화면으로</button>';
+        if (ro2) ro2.classList.remove('hidden');
+        return;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   window.__MCB_SHOW_START__ = showStartFromBday;
+  window.__MCB_OPEN_START__ = renderStartUI;
+  window.__MCB_OPEN_SHOP__ = openShopModal;
+
   var skipBtn = document.getElementById('bdaySkipBtn');
   var nextBtn = document.getElementById('bdayNextBtn');
+  var shopStartBtn = document.getElementById('openShopFromStart');
+  var shopHudBtn = document.getElementById('openShopBtn');
+  var closeShopBtn = document.getElementById('closeShopBtn');
+  var startBtn = document.getElementById('startStageBtn');
+
   if (skipBtn) skipBtn.addEventListener('click', function(e){ e.preventDefault(); showStartFromBday(); });
   if (nextBtn) nextBtn.addEventListener('click', function(e){ e.preventDefault(); showStartFromBday(); });
+  if (shopStartBtn) shopStartBtn.addEventListener('click', function(e){ e.preventDefault(); openShopModal(); });
+  if (shopHudBtn) shopHudBtn.addEventListener('click', function(e){ e.preventDefault(); openShopModal(); });
+  if (closeShopBtn) closeShopBtn.addEventListener('click', function(e){ e.preventDefault(); closeShopModal(); });
+  if (startBtn) startBtn.addEventListener('click', function(e){ e.preventDefault(); launchSelectedStage(); });
+
+  renderStartUI();
 })();
 </script>
 
@@ -263,6 +595,7 @@ function persistSave() {
 }
 
 let Save = loadSave();
+window.__MCB_SYNC_SAVE__ = function(ns){ Save = Object.assign(Save, ns); if (typeof syncSoundButton === 'function') syncSoundButton(); if (typeof updateHud === 'function') updateHud(); };
 let audioCtx = null;
 
 function unlockAudio() {
@@ -757,6 +1090,7 @@ function spawnWave(stageCfg, waveNum) {
   updateHud();
 }
 
+window.__MCB_LAUNCH_STAGE__ = function(stageId){ startStage(stageId); };
 function startStage(stageId) {
   unlockAudio();
   sfx('tap');
