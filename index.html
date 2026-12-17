@@ -920,7 +920,7 @@ scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
-const hemiLight = new THREE.HemisphereLight('#f2fbff', '#4b7d42', 0.45);
+const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.52);
 const dirLight = new THREE.DirectionalLight('#fff2cf', 0.92);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
@@ -945,7 +945,7 @@ scene.add(arenaGroup, entityGroup, projGroup, fxGroup, gateLight);
 
 const ARENA_HALF = 17;
 const CAM = { y: 19.6, back: 15.0, lookBack: 3.4 };
-gateLight.position.set(0, 4.2, -ARENA_HALF + 1.2);
+gateLight.position.set(0, 4.2, -ARENA_HALF + 3.4);
 
 const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1136,12 +1136,14 @@ function buildArena(cfg) {
 }
 
 function buildGate(b) {
-  const z = -ARENA_HALF;
+  const z = -ARENA_HALF + 2.2;
   const p1 = boxPart(1.5, 5.2, 1.5, b.wall, -3.4, 2.6, z);
   const p2 = boxPart(1.5, 5.2, 1.5, b.wall, 3.4, 2.6, z);
   const p1c = boxPart(2.0, 0.36, 2.0, b.stone, -3.4, 5.3, z);
   const p2c = boxPart(2.0, 0.36, 2.0, b.stone, 3.4, 5.3, z);
   arenaGroup.add(p1, p2, p1c, p2c);
+  Game.obstacles.push({ x: -3.4, z, r: 0.95, type: 'gate', hp: 999, mesh: p1 });
+  Game.obstacles.push({ x: 3.4, z, r: 0.95, type: 'gate', hp: 999, mesh: p2 });
   // 아치
   for (let i = 0; i < 7; i++) {
     const t = i / 6;
