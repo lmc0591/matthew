@@ -919,7 +919,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
 const hemiLight = new THREE.HemisphereLight('#f2fbff', '#4b7d42', 0.45);
 const dirLight = new THREE.DirectionalLight('#fff2cf', 0.92);
 dirLight.position.set(-10, 24, -9);
@@ -944,7 +944,7 @@ const fxGroup = new THREE.Group();
 scene.add(arenaGroup, entityGroup, projGroup, fxGroup, gateLight);
 
 const ARENA_HALF = 17;
-const CAM = { y: 18.6, back: 10.6, lookBack: 3.0 };
+const CAM = { y: 19.6, back: 15.0, lookBack: 3.4 };
 gateLight.position.set(0, 4.2, -ARENA_HALF + 1.2);
 
 const GEO = {
@@ -1321,9 +1321,11 @@ function placeObstacles(cfg, b) {
     [{ x: -8.5, z: -1, type: 'tree' }, { x: 8.5, z: -1, type: 'tree' }, { x: -4, z: 7, type: 'crystal' }, { x: 4, z: 7, type: 'crystal' }, { x: 0, z: -9, type: 'rock' }, { x: -12.5, z: 2, type: 'rock' }, { x: 12.5, z: 2, type: 'rock' }]
   ];
   const layout = patterns[cfg.id % 3].map(ob => {
-    if (ob.type === 'rock') return Object.assign({}, ob, { w: 1.6, h: 1.3, d: 1.6, col: b.stone, hp: 999 });
-    if (ob.type === 'tree') return Object.assign({}, ob, { w: 1.3, h: 1.9, d: 1.3, col: '#489c46', hp: 999 });
-    return Object.assign({}, ob, { w: 1.3, h: 1.5, d: 1.3, col: b.accent, hp: 40 + cfg.id * 6, emissive: b.accent });
+    const treeOk = cfg.biome === 'forest' || cfg.biome === 'beach' || cfg.biome === 'ruins';
+    const type = (ob.type === 'tree' && !treeOk) ? 'crystal' : ob.type;
+    if (type === 'rock') return Object.assign({}, ob, { type, w: 1.6, h: 1.3, d: 1.6, col: b.stone, hp: 999 });
+    if (type === 'tree') return Object.assign({}, ob, { type, w: 1.3, h: 1.9, d: 1.3, col: '#489c46', hp: 999 });
+    return Object.assign({}, ob, { type, w: 1.3, h: 1.5, d: 1.3, col: b.accent, hp: 40 + cfg.id * 6, emissive: b.accent });
   });
 
   layout.forEach(ob => {
@@ -3255,7 +3257,7 @@ function updateFloatingUI() {
       pCdTrackEl.classList.toggle('ready', ready);
       readyTagEl.classList.toggle('on', ready);
       readyTagEl.style.display = ready ? 'block' : 'none';
-      readyTagEl.style.transform = `translate3d(${sp.x}px,${sp.y - 26}px,0) translate(-50%,-100%)`;
+      readyTagEl.style.transform = `translate3d(${sp.x}px,${sp.y - 36}px,0) translate(-50%,-100%)`;
     } else {
       readyTagEl.style.display = 'none';
     }
