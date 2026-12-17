@@ -39,6 +39,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 /* ===== Viewport ===== */
 #viewport{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none}
 #sceneCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#viewport::after{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(125% 95% at 50% 45%,rgba(0,0,0,0) 52%,rgba(2,8,14,.5) 100%)}
 #floatLayer{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
 #hurtFlash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(255,60,80,0) 38%,rgba(255,30,50,.62) 100%)}
 #hurtFlash.on{animation:hurtAnim .45s ease-out}
@@ -60,7 +61,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .entBar.player .cd .fill{background:linear-gradient(90deg,#59d8ff,#c6f4ff)}
 .entBar.player .cd.ready .fill{background:linear-gradient(90deg,#ffd166,#fff3c2)}
 .entBar.player .tag{color:#e9fbff;font-size:10px}
-#readyTag{position:absolute;left:0;top:0;font-size:12px;font-weight:900;color:#fff6cf;text-shadow:0 0 10px #ffd166,0 0 22px #ffb03a,0 2px 4px #000;letter-spacing:.06em;transform:translate3d(-200px,-200px,0) translate(-50%,-100%);opacity:0}
+#readyTag{position:absolute;left:0;top:0;font-size:11px;font-weight:900;color:#fff6cf;text-shadow:0 0 10px #ffd166,0 0 22px #ffb03a,0 2px 4px #000;letter-spacing:.06em;transform:translate3d(-200px,-200px,0) translate(-50%,-100%);opacity:0}
 #readyTag.on{animation:readyFloat 1s ease-in-out infinite}
 @keyframes readyFloat{0%,100%{opacity:.75;margin-top:0}50%{opacity:1;margin-top:-5px}}
 
@@ -802,11 +803,11 @@ function talentCost(t, lv) {
 }
 
 const BIOMES = [
-  { key: 'forest', label: '숲속 성채',  floor1: '#5f8f4e', floor2: '#4b7a3f', grout: '#3a5c31', wall: '#8d94a0', wall2: '#6f7681', accent: '#63d98a', sky: '#8cc6d6', fog: '#a6d0d8', torch: '#ffcf6b', stone: '#9aa6b3' },
-  { key: 'cave',   label: '수정 동굴',  floor1: '#3d4a63', floor2: '#313c52', grout: '#232c3e', wall: '#5d6f8c', wall2: '#48586f', accent: '#6be3f0', sky: '#1b2740', fog: '#22334f', torch: '#6be3f0', stone: '#6d7f9c' },
-  { key: 'beach',  label: '모래 해변',  floor1: '#dcc48c', floor2: '#c9b079', grout: '#a98f5f', wall: '#b08a53', wall2: '#8e6c3e', accent: '#ffd166', sky: '#87cede', fog: '#cfe4e8', torch: '#ffb347', stone: '#c9b98f' },
-  { key: 'ruins',  label: '고대 유적',  floor1: '#6d7564', floor2: '#5b6354', grout: '#474d41', wall: '#c7b88a', wall2: '#a1946c', accent: '#ffd166', sky: '#9db7ad', fog: '#b6c6bb', torch: '#ff9f4a', stone: '#b8b39a' },
-  { key: 'shrine', label: '별빛 성전',  floor1: '#415f80', floor2: '#35506e', grout: '#263a51', wall: '#7aa7cc', wall2: '#5c85a8', accent: '#b784ff', sky: '#20304c', fog: '#3a516e', torch: '#b784ff', stone: '#8fb3d0' }
+  { key: 'forest', label: '숲속 성채',  floor1: '#42663a', floor2: '#38562f', grout: '#20331c', wall: '#6b7280', wall2: '#4d545e', accent: '#63d98a', sky: '#33546b', fog: '#4f7482', torch: '#ffcf6b', stone: '#828d99' },
+  { key: 'cave',   label: '수정 동굴',  floor1: '#2f3b50', floor2: '#273244', grout: '#171f2c', wall: '#465468', wall2: '#36414f', accent: '#6be3f0', sky: '#101a2b', fog: '#1a2839', torch: '#6be3f0', stone: '#5a6c85' },
+  { key: 'beach',  label: '모래 해변',  floor1: '#c2a870', floor2: '#ad9560', grout: '#8a7347', wall: '#96744a', wall2: '#775a36', accent: '#ffd166', sky: '#5a93a8', fog: '#93b6c2', torch: '#ffb347', stone: '#b9a67c' },
+  { key: 'ruins',  label: '고대 유적',  floor1: '#565e4f', floor2: '#464d40', grout: '#31362c', wall: '#a89b74', wall2: '#857a5c', accent: '#ffd166', sky: '#5d746c', fog: '#7c9187', torch: '#ff9f4a', stone: '#9c9a80' },
+  { key: 'shrine', label: '별빛 성전',  floor1: '#2e4560', floor2: '#273a51', grout: '#182636', wall: '#567b9e', wall2: '#41607c', accent: '#b784ff', sky: '#121d2e', fog: '#26374c', torch: '#b784ff', stone: '#6f93b3' }
 ];
 
 const TOTAL_STAGES = 50;
@@ -919,8 +920,8 @@ scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
-const hemiLight = new THREE.HemisphereLight('#f2fbff', '#4b7d42', 0.62);
-const dirLight = new THREE.DirectionalLight('#fff5d8', 1.02);
+const hemiLight = new THREE.HemisphereLight('#f2fbff', '#4b7d42', 0.45);
+const dirLight = new THREE.DirectionalLight('#fff2cf', 0.92);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -1277,7 +1278,7 @@ function addHazard(h) {
   let color, emissive, opacity, rimColor;
   if (h.type === 'lava') { color = '#ff5a1f'; emissive = '#ff2d00'; opacity = 0.96; rimColor = '#ffd166'; }
   else if (h.type === 'water') { color = '#3aa7ff'; emissive = '#0d5fa8'; opacity = 0.62; rimColor = '#bdf2ff'; }
-  else { color = '#59c22e'; emissive = '#1f6b12'; opacity = 0.9; rimColor = '#c8ff8a'; }
+  else { color = '#59c22e'; emissive = '#1f6b12'; opacity = 0.74; rimColor = '#c8ff8a'; }
 
   const grp = new THREE.Group();
   const under = new THREE.Mesh(new THREE.CircleGeometry(h.r * 1.06, 36),
@@ -1288,7 +1289,7 @@ function addHazard(h) {
   const disc = new THREE.Mesh(new THREE.CircleGeometry(h.r, 36),
     new THREE.MeshStandardMaterial({
       color: new THREE.Color(color), emissive: new THREE.Color(emissive),
-      emissiveIntensity: h.type === 'lava' ? 1.1 : 0.5,
+      emissiveIntensity: h.type === 'lava' ? 1.1 : 0.35,
       roughness: 0.5, metalness: 0.1, transparent: true, opacity, depthWrite: false
     }));
   disc.rotation.x = -Math.PI / 2;
@@ -2411,7 +2412,7 @@ function spawnWave(cfg, waveNum) {
       ? Math.round(cfg.enemyAtk * 1.5)
       : Math.round(cfg.enemyAtk * arch.atkMul * (isElite ? 1.25 : 1));
     const color = isBoss ? '#e63946' : (isElite ? '#ffcf5c' : arch.color);
-    const scale = isBoss ? 1.9 : (isElite ? arch.scale * 1.3 : arch.scale);
+    const scale = isBoss ? 2.35 : (isElite ? arch.scale * 1.3 : arch.scale);
     const mesh = makeMonsterMesh(arch.kind, color, arch.trim, scale, isBoss);
     if (isElite) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.75 * scale, 0.95 * scale, 24),
@@ -2807,7 +2808,7 @@ function bossThink(dt) {
 
   if (pattern === 'radial') {
     addTelegraph({
-      type: 'circle', x: en.x, z: en.z, radius: 2.6 * (en.scale / 1.9), dur: 0.8,
+      type: 'circle', x: en.x, z: en.z, radius: 2.6 * (en.scale / 2.35), dur: 0.8,
       onFire: () => {
         const n = bs.enraged ? 18 : 12;
         for (let k = 0; k < n; k++) {
@@ -3219,7 +3220,8 @@ function makeMobBar(en) {
   root.className = 'entBar mob' + (en.isBoss ? ' boss' : (en.isElite ? ' elite' : ''));
   const tag = document.createElement('div');
   tag.className = 'tag';
-  tag.textContent = en.isBoss ? en.name : (en.isElite ? en.name : en.name);
+  tag.textContent = en.name;
+  if (!en.isBoss && !en.isElite) tag.style.display = 'none';
   const track = document.createElement('div');
   track.className = 'track';
   const fill = document.createElement('i');
@@ -3273,7 +3275,7 @@ function updateFloatingUI() {
 
   Game.enemies.forEach(en => {
     if (!en.ui) return;
-    const headY = (en.isBoss ? 2.05 : (en.isElite ? 1.7 : 1.35)) * (en.scale || 1);
+    const headY = (en.isBoss ? 2.0 : (en.isElite ? 1.7 : 1.35)) * (en.scale || 1);
     const sp = projectToScreen(en.x, headY, en.z);
     if (!sp.vis) { en.ui.root.style.display = 'none'; return; }
     en.ui.root.style.display = 'flex';
@@ -3594,7 +3596,7 @@ function tick(now) {
       const dx = Game.playerX - en.x;
       const dz = Game.playerZ - en.z;
       const dist = Math.hypot(dx, dz) || 1;
-      const contactR = en.isBoss ? 1.8 : (en.isElite ? 1.4 : 1.1);
+      const contactR = en.isBoss ? 2.2 : (en.isElite ? 1.4 : 1.1);
 
       if (en.dashT > 0) {
         en.dashT -= dt;
@@ -3743,7 +3745,7 @@ function tick(now) {
         for (let j = Game.enemies.length - 1; j >= 0; j--) {
           const en = Game.enemies[j];
           if (en.hp <= 0 || b.hitSet.indexOf(en) >= 0) continue;
-          const hitR = en.isBoss ? 1.45 : (en.isElite ? 1.0 : 0.8);
+          const hitR = en.isBoss ? 1.85 : (en.isElite ? 1.0 : 0.8);
           if (Math.hypot(b.x - en.x, b.z - en.z) < hitR) {
             b.hitSet.push(en);
             hitEnemy(en, b.dmg, { crit: b.crit, chain: b.chain, frost: b.frost, poison: b.poison, burn: b.burn, color: b.color });
