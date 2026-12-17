@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1622">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>매튜의 궁수의전설 · 궁수의전설2 스타일</title>
+<title>매튜의 모험</title>
 <script>
 /* 실행 중 오류를 모아 두는 진단용 훅 (검증용) */
 window.MCB_ERRORS = [];
@@ -23,7 +23,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 #app{position:relative;width:100vw;height:100dvh;max-width:520px;background:#0a1826;overflow:hidden;isolation:isolate}
 @media (min-width:560px) and (min-height:680px){
   #app{height:min(96dvh,920px);width:auto;aspect-ratio:9/16;max-width:100vw;border-radius:28px;border:2px solid rgba(255,214,120,.28);box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 6px rgba(8,20,32,.9),0 0 60px rgba(90,200,255,.12)}
-  #app::before{content:'MATTHEW · ARCHER LEGEND';position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-size:10px;letter-spacing:.42em;color:rgba(255,220,150,.4);pointer-events:none}
+  #app::before{content:'매튜의 모험';position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-size:10px;letter-spacing:.42em;color:rgba(255,220,150,.4);pointer-events:none}
 }
 
 /* ===== 게임 화면 ===== */
@@ -339,7 +339,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
       <div class="bdaySub" id="bdaySub">화면을 누르면 축하 음악이 시작돼요 · 영상 소리는 오른쪽 위 버튼으로 켜요</div>
       <div class="bdayBtns">
         <button class="btnGhost" id="bdaySkipBtn">바로 시작 화면으로</button>
-        <button class="btnPrimary" id="bdayNextBtn">궁수의전설 시작 ▶</button>
+        <button class="btnPrimary" id="bdayNextBtn">매튜의 모험 시작 ▶</button>
       </div>
     </div>
   </div>
@@ -349,8 +349,8 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
     <div class="lobbyCard">
       <div class="lobbyBanner">
         <img src="matthew-hero.jpg" alt="황금 화살의 아처 매튜">
-        <div class="lbSub">MATTHEW'S ARCHER LEGEND</div>
-        <div class="lbTitle">매튜의 궁수의전설</div>
+        <div class="lbSub">MATTHEW'S ADVENTURE</div>
+        <div class="lbTitle">매튜의 모험</div>
       </div>
       <div class="lobbyHero">
         <div class="lobbyFaceWrap"><span class="lobbyCrown">👑</span><img class="lobbyFace" src="matthew-face.jpg" alt="매튜"></div>
@@ -368,7 +368,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
       <div class="stageInfo" id="stageInfo"></div>
       <div class="lobbyBtns">
         <button class="btnGhost" id="openShopFromStart" style="flex:0 0 34%">🛒 상점<br>· 강화</button>
-        <button class="btnPrimary" id="startStageBtn">모험 시작 ▶</button>
+        <button class="btnPrimary" id="startStageBtn">매튜의 모험 시작 ▶</button>
       </div>
       <div class="lobbyMiniRow">
         <button class="btnGhost" id="openTalentFromStart">🌟 영구 재능</button>
@@ -404,7 +404,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
     <div class="card">
       <div class="lvKicker">LEVEL UP!</div>
       <h2 class="lvTitle" id="lvTitle">Lv 2 달성!</h2>
-      <div class="lvSub" id="lvSub">궁수의전설 카드 3장 중 하나를 골라 능력을 얻으세요</div>
+      <div class="lvSub" id="lvSub">카드 3장 중 하나를 골라 능력을 얻으세요</div>
       <div class="lvGrid" id="lvCards"></div>
       <div class="treeHelp" id="lvFooter">카드를 고르면 전투가 바로 다시 시작됩니다.</div>
     </div>
@@ -1258,7 +1258,7 @@ const STAGES = Array.from({ length: TOTAL_STAGES }, (_, idx) => {
   const elitePts = Math.min(12, 7 + Math.floor(id / 12) * 2);
   const bossPts = Math.min(50, 26 + Math.round(id * 0.5));
   const clearPts = Math.round((12 + id * 2.4) * (isBoss ? 1.8 : 1));
-  const mobsPerRoom = Math.min(11, 5 + Math.floor(id / 8));
+  const mobsPerRoom = Math.min(16, 8 + Math.floor(id / 7));
   const special = ['roulette', 'angel', 'demon'][id % 3];
   return {
     id, biome: biome.key, biomeLabel: biome.label,
@@ -1269,7 +1269,7 @@ const STAGES = Array.from({ length: TOTAL_STAGES }, (_, idx) => {
 const STAGE_BY_ID = Object.fromEntries(STAGES.map(s => [s.id, s]));
 
 /* =========================================================================
-   스킬 (일반 / 희귀 / 전설) — 궁수의전설2 대표 스킬
+   스킬 (일반 / 희귀 / 전설) — 매튜의 모험 대표 스킬
    ========================================================================= */
 const FAMILIES = {
   arrow:  { key: 'arrow',  name: '사격',  color: '#ff9f5a', icon: '🏹' },
@@ -1380,7 +1380,7 @@ function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function dist2(ax, az, bx, bz) { const dx = ax - bx, dz = az - bz; return dx * dx + dz * dz; }
 /* =========================================================================
-   Three.js 무대 — 궁수의전설2 스타일 세로형 던전 방
+   Three.js 무대 — 매튜의 모험 세로형 던전 방
    ========================================================================= */
 const canvas = document.getElementById('sceneCanvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -1394,8 +1394,10 @@ const camera = new THREE.PerspectiveCamera(50, 9 / 16, 0.1, 100);
 camera.position.set(0, 9.7, 7.3);
 camera.lookAt(0, 0.2, 0.0);
 
-/* 방 크기 — 세로로 긴 방 (x: 좌우 ±hw, z: 북쪽 -hl ~ 남쪽 +hl) */
-const ROOM = { hw: 2.1, hl: 5.4, wallH: 1.15, wallT: 0.42 };
+/* 방 크기 — 넓고 긴 방 (x: 좌우 ±hw, z: 북쪽 -hl ~ 남쪽 +hl) */
+const ROOM = { hw: 3.3, hl: 9.6, wallH: 1.15, wallT: 0.42 };
+/* 카메라: 플레이어를 부드럽게 따라가되 방 끝에서는 벽이 보이게 고정 */
+const CAM_Y = 9.7, CAM_DZ = 7.3, CAM_LOOK_Y = 0.2, CAM_FOLLOW_Z = 3.46, CAM_Z_MIN_OFF = 12.2;
 
 let viewW = 1, viewH = 1;
 function resizeRenderer() {
@@ -1687,7 +1689,7 @@ function makePortalTexture() {
    방(room) 3D 구성
    ========================================================================= */
 let lights = null;
-const Room = { group: null, portal: null, gate: null, portalRing: null, portalDisc: null, portalLight: null, hazards: [], torchFlames: [], flameLights: [], biome: null, cfg: null, portalOpen: false, portalT: 0 };
+const Room = { group: null, portal: null, gate: null, portalRing: null, portalDisc: null, portalLight: null, hazards: [], obstacles: [], torchFlames: [], flameLights: [], biome: null, cfg: null, portalOpen: false, portalT: 0 };
 
 function initLights() {
   if (lights) return;
@@ -1713,6 +1715,7 @@ function clearRoom3D() {
     Room.group = null;
   }
   Room.hazards = [];
+  Room.obstacles = [];
   Room.torchFlames = [];
   Room.flameLights = [];
   Room.portal = null; Room.gate = null; Room.portalRing = null; Room.portalDisc = null;
@@ -1742,7 +1745,7 @@ function buildRoom(cfg, roomIdx) {
 
   // 분위기
   scene.background = new THREE.Color(b.sky);
-  scene.fog = new THREE.Fog(new THREE.Color(b.fog), 22, 44);
+  scene.fog = new THREE.Fog(new THREE.Color(b.fog), 28, 56);
   lights.hemi.color.set(b.key === 'cave' || b.key === 'shrine' ? 0xc2d8ff : 0xe2f4ff);
   lights.hemi.groundColor.set(b.key === 'beach' ? 0x8a6b3a : 0x3a3324);
   lights.hemi.intensity = b.key === 'cave' || b.key === 'shrine' ? 1.35 : 1.25;
@@ -1759,19 +1762,9 @@ function buildRoom(cfg, roomIdx) {
   floor.position.set(0, 0, 0);
   G.add(floor);
 
-  // 중앙 장식 타일 라인(은은한 길 안내)
-  const pathMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.10, depthWrite: false });
-  for (let z = -4.6; z <= 4.6; z += 1.2) {
-    const rune = new THREE.Mesh(GEO.ring, pathMat);
-    rune.rotation.x = -Math.PI / 2;
-    rune.position.set(0, 0.012, z);
-    rune.scale.setScalar(0.22);
-    G.add(rune);
-  }
-
   // 벽
-  const wallTexShort = makeBrickTexture(b, 2.2, 1.1);
-  const wallTexLong = makeBrickTexture(b, 6.5, 1.1);
+  const wallTexShort = makeBrickTexture(b, ROOM.hw * 2 * 0.52, 1.15);
+  const wallTexLong = makeBrickTexture(b, ROOM.hl * 2 * 0.6, 1.15);
   const wallMatShort = new THREE.MeshStandardMaterial({ map: wallTexShort, roughness: 0.85, metalness: 0.03 });
   const wallMatLong = new THREE.MeshStandardMaterial({ map: wallTexLong, roughness: 0.85, metalness: 0.03 });
   const trimMat = makeMat(b.wallTop, { rough: 0.7 });
@@ -1886,7 +1879,7 @@ function buildRoom(cfg, roomIdx) {
 
   // 횃불 (좌우 벽)
   [-1, 1].forEach(s => {
-    [-2.6, 0.4, 3.0].forEach(z => {
+    [-ROOM.hl + 2.4, -ROOM.hl * 0.45, ROOM.hl * 0.1, ROOM.hl - 2.4].forEach(z => {
       const holder = new THREE.Group();
       const stick = new THREE.Mesh(GEO.cyl, makeMat('#5a3b22', { rough: 0.8 }));
       stick.scale.set(0.05, 0.34, 0.05);
@@ -1910,6 +1903,12 @@ function buildRoom(cfg, roomIdx) {
   // 바이옴 소품 (방 바깥 벽 주변)
   decorateRoom(G, b);
 
+  // 방마다 다른 바닥 타일 장식 · 입구 표시
+  buildFloorDecor(G, b, cfg, roomIdx);
+
+  // 입체 장애물 (돌기둥·바위·나무 상자·무너진 석벽·수정 기둥·성전 기둥)
+  buildObstacles(G, cfg, roomIdx);
+
   // 위험 장판
   buildHazards(G, cfg, roomIdx);
 
@@ -1918,8 +1917,10 @@ function buildRoom(cfg, roomIdx) {
 function decorateRoom(G, b) {
   const put = (m, x, y, z, ry) => { m.position.set(x, y, z); if (ry) m.rotation.y = ry; G.add(m); return m; };
   const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  const ex = ROOM.hw + 0.3, H = ROOM.hl;
+  const zs = [-H + 1.0, -H * 0.55, -H * 0.08, H * 0.42, H - 1.0];
   if (b.prop === 'tree') {
-    const spots = [[-2.42, -4.6], [2.42, -4.5], [-2.42, 1.2], [2.42, 1.4], [-2.42, 4.4], [2.42, 4.3]];
+    const spots = [[-ex, zs[0]], [ex, zs[0] + 0.7], [-ex, zs[1]], [ex, zs[2]], [-ex, zs[3]], [ex, zs[4]], [-ex, zs[4] - 0.9]];
     spots.forEach(([x, z], i) => {
       const t = new THREE.Group();
       const trunk = new THREE.Mesh(GEO.cyl, makeMat('#7a4f2a', { rough: 0.85 }));
@@ -1934,14 +1935,14 @@ function decorateRoom(G, b) {
       put(t, x, 0, z);
     });
     // 버섯·풀
-    [[-1.9, -5.05, '#ff8a5c'], [1.95, -5.0, '#ffd166'], [-1.85, 5.05, '#9fe8ff'], [1.9, 5.02, '#ff8a5c']].forEach(([x, z, c]) => {
+    [[-ex + 0.55, -H + 0.5, '#ff8a5c'], [ex - 0.5, -H + 0.6, '#ffd166'], [-ex + 0.55, H - 0.45, '#9fe8ff'], [ex - 0.5, H - 0.5, '#ff8a5c'], [-0.9, -H + 0.42, '#ffd166'], [0.95, H - 0.36, '#9fe8ff']].forEach(([x, z, c]) => {
       const m = new THREE.Mesh(GEO.sphere, makeMat(c, { emissive: c, emi: 0.4, rough: 0.5 }));
       m.scale.set(0.15, 0.1, 0.15); m.position.set(x, 0.1, z); G.add(m);
       const st = new THREE.Mesh(GEO.cyl, makeMat('#f4e8c8'));
       st.scale.set(0.05, 0.12, 0.05); st.position.set(x, 0.05, z); G.add(st);
     });
   } else if (b.prop === 'crystal') {
-    [[-2.35, -4.4, '#6be3f0', 1.5], [2.4, -4.2, '#b784ff', 1.3], [-2.38, 0.2, '#b784ff', 1.1], [2.36, 1.6, '#6be3f0', 1.4], [-2.36, 4.5, '#6be3f0', 1.2], [2.38, 4.4, '#b784ff', 1.5]].forEach(([x, z, c, sc], i) => {
+    [[-ex, zs[0], '#6be3f0', 1.5], [ex, zs[0] + 0.6, '#b784ff', 1.3], [-ex, zs[1], '#b784ff', 1.1], [ex, zs[2], '#6be3f0', 1.4], [-ex, zs[3], '#6be3f0', 1.2], [ex, zs[4], '#b784ff', 1.5], [ex, zs[1] - 0.2, '#6be3f0', 1.0]].forEach(([x, z, c, sc], i) => {
       const cl = new THREE.Group();
       for (let k = 0; k < 3; k++) {
         const cr = new THREE.Mesh(GEO.octa, makeMat(c, { emissive: c, emi: 0.9, rough: 0.25, metal: 0.2 }));
@@ -1955,7 +1956,7 @@ function decorateRoom(G, b) {
       put(cl, x, 0, z);
     });
   } else if (b.prop === 'palm') {
-    [[-2.4, -4.5], [2.42, -4.3], [-2.4, 3.6], [2.4, 3.8]].forEach(([x, z], i) => {
+    [[-ex, zs[0]], [ex, zs[0] + 0.6], [-ex, zs[1]], [ex, zs[2]], [-ex, zs[3]], [ex, zs[4]]].forEach(([x, z], i) => {
       const t = new THREE.Group();
       const trunk = new THREE.Mesh(GEO.cylTaper, makeMat('#a9793f', { rough: 0.85 }));
       trunk.scale.set(0.11, 1.3, 0.11); trunk.position.y = 0.65; trunk.rotation.z = x < 0 ? -0.12 : 0.12; t.add(trunk);
@@ -1974,12 +1975,12 @@ function decorateRoom(G, b) {
       t.scale.setScalar(0.9 + (i % 2) * 0.14);
       put(t, x, 0, z);
     });
-    [[-1.7, -5.0, '#ff9a8a'], [1.8, 5.0, '#ffe08a'], [-1.9, 5.0, '#9ff0ff']].forEach(([x, z, c]) => {
+    [[-1.1, -H + 0.45, '#ff9a8a'], [1.2, H - 0.4, '#ffe08a'], [-1.3, H - 0.42, '#9ff0ff'], [1.15, -H + 0.42, '#9ff0ff']].forEach(([x, z, c]) => {
       const s = new THREE.Mesh(GEO.octa, makeMat(c, { emissive: c, emi: 0.3, rough: 0.5 }));
       s.scale.set(0.16, 0.05, 0.16); s.position.set(x, 0.04, z); s.rotation.y = 0.5; G.add(s);
     });
   } else if (b.prop === 'pillar') {
-    [[-2.35, -4.4, 1.5], [2.35, -4.4, 1.2], [-2.35, 1.0, 1.0], [2.35, 1.2, 1.6], [-2.35, 4.4, 1.25], [2.35, 4.4, 1.0]].forEach(([x, z, h]) => {
+    [[-ex, zs[0], 1.5], [ex, zs[0] + 0.6, 1.2], [-ex, zs[1], 1.0], [ex, zs[2], 1.6], [-ex, zs[3], 1.25], [ex, zs[4], 1.0], [ex, zs[1] - 0.2, 1.15], [-ex, zs[4] - 0.9, 1.3]].forEach(([x, z, h]) => {
       const p = new THREE.Group();
       const col = new THREE.Mesh(GEO.cyl, makeMat('#c9bd98', { rough: 0.8 }));
       col.scale.set(0.18, h, 0.18); col.position.y = h / 2; p.add(col);
@@ -1992,7 +1993,7 @@ function decorateRoom(G, b) {
       put(p, x, 0, z);
     });
   } else if (b.prop === 'statue') {
-    [[-2.32, -4.5], [2.32, -4.4], [-2.32, 4.4], [2.32, 4.5]].forEach(([x, z]) => {
+    [[-ex, zs[0]], [ex, zs[0] + 0.6], [-ex, zs[1]], [ex, zs[2]], [-ex, zs[3]], [ex, zs[4]], [ex, zs[1] - 0.2], [-ex, zs[4] - 0.9]].forEach(([x, z]) => {
       const p = new THREE.Group();
       const base = new THREE.Mesh(GEO.box, makeMat('#7d9cc0'));
       base.scale.set(0.5, 0.22, 0.5); base.position.y = 0.11; p.add(base);
@@ -2016,22 +2017,266 @@ function decorateRoom(G, b) {
   });
 }
 
+/* ---------- 바닥 타일 장식 (방마다 다르게) ---------- */
+function buildFloorDecor(G, b, cfg, roomIdx) {
+  const rng = mulberry32((cfg.id * 4099 + roomIdx * 977 + 53) >>> 0);
+  // 벽쪽 얇은 장식 띠
+  const stripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.10, depthWrite: false, side: THREE.DoubleSide });
+  [-1, 1].forEach(s => {
+    const st = new THREE.Mesh(GEO.plane, stripMat);
+    st.rotation.x = -Math.PI / 2;
+    st.scale.set(0.16, ROOM.hl * 2 - 1.4, 1);
+    st.position.set(s * (ROOM.hw - 0.34), 0.013, 0);
+    G.add(st);
+  });
+  // 룬 원 · 장식 타일 · 이끼/모래 패치 · 균열
+  const n = 8 + Math.floor(rng() * 4);
+  for (let i = 0; i < n; i++) {
+    const x = (rng() * 2 - 1) * (ROOM.hw - 0.6);
+    const z = (rng() * 2 - 1) * (ROOM.hl - 1.5);
+    const kind = Math.floor(rng() * 4);
+    if (kind === 0) {
+      const m = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); m.scale.setScalar(0.26 + rng() * 0.26); G.add(m);
+      const inner = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      inner.rotation.x = -Math.PI / 2; inner.position.set(x, 0.014, z); inner.scale.setScalar(0.18 + rng() * 0.16); G.add(inner);
+    } else if (kind === 1) {
+      const m = new THREE.Mesh(GEO.box, new THREE.MeshStandardMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.20, roughness: 0.75, depthWrite: false }));
+      m.scale.set(0.5, 0.02, 0.5); m.position.set(x, 0.012, z); m.rotation.y = Math.PI / 4; G.add(m);
+      const edge = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.30, depthWrite: false }));
+      edge.scale.set(0.6, 0.006, 0.06); edge.position.set(x, 0.02, z); edge.rotation.y = Math.PI / 4; G.add(edge);
+    } else if (kind === 2) {
+      const col = b.key === 'beach' ? '#fff1c4' : (b.key === 'cave' ? '#8fe6ff' : (b.key === 'shrine' ? '#c9a8ff' : '#a8e67a'));
+      const m = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({ color: new THREE.Color(col), transparent: true, opacity: 0.11, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.011, z); m.scale.set(0.3 + rng() * 0.4, 0.22 + rng() * 0.3, 1); G.add(m);
+    } else {
+      const m = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
+      m.scale.set(0.04, 0.004, 0.5 + rng() * 0.5); m.position.set(x, 0.013, z); m.rotation.y = rng() * Math.PI; G.add(m);
+    }
+  }
+  // 중앙 길 안내 룬
+  const pathMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.10, depthWrite: false, side: THREE.DoubleSide });
+  for (let z = -ROOM.hl + 1.4; z <= ROOM.hl - 1.2; z += 1.7) {
+    const rune = new THREE.Mesh(GEO.ring, pathMat);
+    rune.rotation.x = -Math.PI / 2;
+    rune.position.set(0, 0.012, z);
+    rune.scale.setScalar(0.22);
+    G.add(rune);
+  }
+  // 입구 표시
+  const entryMark = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: new THREE.Color('#9fe8ff'), transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }));
+  entryMark.rotation.x = -Math.PI / 2;
+  entryMark.position.set(0, 0.02, ROOM.hl - 1.85);
+  entryMark.scale.setScalar(0.52);
+  G.add(entryMark);
+}
+
+/* ---------- 입체 장애물 ---------- */
+const OBSTACLE_INFO = {
+  rock:         { r: 0.50, h: 0.72, label: '바위' },
+  crate:        { r: 0.42, h: 0.78, label: '나무 상자' },
+  tree:         { r: 0.40, h: 1.90, label: '큰 나무' },
+  pillar:       { r: 0.37, h: 1.60, label: '돌기둥' },
+  ruinWall:     { r: 0.56, h: 0.95, label: '무너진 석벽' },
+  crystal:      { r: 0.40, h: 1.45, label: '수정 기둥' },
+  shrinePillar: { r: 0.38, h: 1.75, label: '성전 기둥' }
+};
+
+function makeObstacleMesh(kind, variant) {
+  const g = new THREE.Group();
+  const v = variant || 0;
+  if (kind === 'rock') {
+    const c1 = '#8c949e', c2 = '#6a737e';
+    const m1 = new THREE.Mesh(GEO.ico, makeMat(c1, { rough: 0.9, flat: true }));
+    m1.scale.set(0.52, 0.44, 0.46); m1.position.y = 0.3; m1.rotation.y = v * 0.8; g.add(m1);
+    const m2 = new THREE.Mesh(GEO.ico, makeMat(c2, { rough: 0.9, flat: true }));
+    m2.scale.set(0.3, 0.26, 0.28); m2.position.set(0.3, 0.17, 0.16); m2.rotation.y = v * 0.5; g.add(m2);
+    const m3 = new THREE.Mesh(GEO.ico, makeMat(c1, { rough: 0.9, flat: true }));
+    m3.scale.set(0.24, 0.2, 0.24); m3.position.set(-0.28, 0.13, -0.15); g.add(m3);
+    const moss = new THREE.Mesh(GEO.sphere, makeMat('#6fbf5a', { rough: 0.9 }));
+    moss.scale.set(0.26, 0.07, 0.22); moss.position.set(-0.1, 0.57, 0.05); g.add(moss);
+  } else if (kind === 'crate') {
+    const wood = '#b17a3e', woodD = '#7d5126', metal = '#cbd5e1';
+    const bx = new THREE.Mesh(GEO.box, makeMat(wood, { rough: 0.78 }));
+    bx.scale.set(0.7, 0.7, 0.7); bx.position.y = 0.35; g.add(bx);
+    // 나무 판자 띠
+    [[0.18, 0.035], [0.52, 0.035]].forEach(([y]) => {
+      const b1 = new THREE.Mesh(GEO.box, makeMat(woodD, { rough: 0.8 }));
+      b1.scale.set(0.72, 0.07, 0.02); b1.position.set(0, y, 0.36); g.add(b1);
+      const b2 = new THREE.Mesh(GEO.box, makeMat(woodD, { rough: 0.8 }));
+      b2.scale.set(0.02, 0.07, 0.72); b2.position.set(0.36, y, 0); g.add(b2);
+    });
+    const topPlank = new THREE.Mesh(GEO.box, makeMat(woodD, { rough: 0.8 }));
+    topPlank.scale.set(0.74, 0.03, 0.16); topPlank.position.set(0, 0.71, 0.16); g.add(topPlank);
+    // 금속 모서리
+    [[-0.33, -0.33], [0.33, -0.33], [-0.33, 0.33], [0.33, 0.33]].forEach(([x, z]) => {
+      const c = new THREE.Mesh(GEO.box, makeMat(metal, { rough: 0.4, metal: 0.6 }));
+      c.scale.set(0.07, 0.72, 0.07); c.position.set(x, 0.35, z); g.add(c);
+    });
+  } else if (kind === 'tree') {
+    const trunk = new THREE.Mesh(GEO.cyl, makeMat('#7a4f2a', { rough: 0.85 }));
+    trunk.scale.set(0.15, 1.1, 0.15); trunk.position.y = 0.55; g.add(trunk);
+    const root = new THREE.Mesh(GEO.cyl, makeMat('#5f3c1e', { rough: 0.85 }));
+    root.scale.set(0.26, 0.16, 0.26); root.position.y = 0.08; g.add(root);
+    [[0, 1.35, 0, 0.62, '#3fae5c'], [0.32, 1.1, 0.12, 0.42, '#4fc46b'], [-0.3, 1.12, -0.1, 0.4, '#369c52'], [0.05, 1.78, 0, 0.4, '#5fd67d']].forEach(([x, y, z, sc, c]) => {
+      const leaf = new THREE.Mesh(GEO.ico, makeMat(c, { rough: 0.82, flat: true }));
+      leaf.scale.set(sc, sc * 0.85, sc); leaf.position.set(x, y, z); g.add(leaf);
+    });
+  } else if (kind === 'pillar') {
+    const stone = '#767b70', stoneL = '#9aa093', stoneD = '#555a50';
+    const base = new THREE.Mesh(GEO.box, makeMat(stoneD, { rough: 0.85 }));
+    base.scale.set(0.62, 0.16, 0.62); base.position.y = 0.08; g.add(base);
+    const shaft = new THREE.Mesh(GEO.cyl, makeMat(stone, { rough: 0.82 }));
+    shaft.scale.set(0.2, 1.25, 0.2); shaft.position.y = 0.78; g.add(shaft);
+    const cap = new THREE.Mesh(GEO.box, makeMat(stoneL, { rough: 0.8 }));
+    cap.scale.set(0.58, 0.16, 0.58); cap.position.y = 1.48; g.add(cap);
+    const gem = new THREE.Mesh(GEO.octa, makeMat('#ffb347', { emissive: '#ff9a3c', emi: 0.9, rough: 0.3 }));
+    gem.scale.set(0.1, 0.17, 0.1); gem.position.y = 1.68; g.add(gem);
+    const gl = makeGlow('#ffb347', 0.8, 0.4); gl.position.y = 1.68; g.add(gl);
+  } else if (kind === 'ruinWall') {
+    const stone = '#9a937e', stoneD = '#6e6857', moss = '#6fbf5a';
+    const main = new THREE.Mesh(GEO.box, makeMat(stone, { rough: 0.86 }));
+    main.scale.set(1.12, 0.82, 0.36); main.position.y = 0.41; g.add(main);
+    const top = new THREE.Mesh(GEO.box, makeMat(stoneD, { rough: 0.86 }));
+    top.scale.set(0.5, 0.26, 0.34); top.position.set(-0.24, 0.95, 0); g.add(top);
+    const top2 = new THREE.Mesh(GEO.box, makeMat(stone, { rough: 0.86 }));
+    top2.scale.set(0.28, 0.16, 0.34); top2.position.set(0.24, 0.9, 0); g.add(top2);
+    // 무너진 돌 조각
+    [[-0.68, 0.12, 0.2], [0.66, 0.1, -0.16], [0.5, 0.14, 0.24]].forEach(([x, y, z]) => {
+      const r1 = new THREE.Mesh(GEO.ico, makeMat(stoneD, { rough: 0.9, flat: true }));
+      r1.scale.set(0.15, 0.13, 0.14); r1.position.set(x, y, z); g.add(r1);
+    });
+    const mv = new THREE.Mesh(GEO.box, makeMat(moss, { rough: 0.9 }));
+    mv.scale.set(0.4, 0.04, 0.3); mv.position.set(0.2, 0.85, 0.02); g.add(mv);
+    const crack = new THREE.Mesh(GEO.box, makeMat('#2b2820', { rough: 0.9 }));
+    crack.scale.set(0.05, 0.55, 0.02); crack.position.set(0.05, 0.42, 0.19); crack.rotation.z = 0.28; g.add(crack);
+  } else if (kind === 'crystal') {
+    const rock = new THREE.Mesh(GEO.ico, makeMat('#4c5a70', { rough: 0.88, flat: true }));
+    rock.scale.set(0.44, 0.26, 0.42); rock.position.y = 0.16; g.add(rock);
+    const cols = ['#6be3f0', '#b784ff', '#8fe9ff'];
+    [[0, 0.9, 0, 0.235, 0.72, 0], [0.2, 0.7, 0.1, 0.16, 0.5, 0.25], [-0.2, 0.66, -0.08, 0.15, 0.46, -0.25]].forEach(([x, y, z, sc, hh, rz], i) => {
+      const cr = new THREE.Mesh(GEO.octa, makeMat(cols[i % cols.length], { emissive: cols[i % cols.length], emi: 1.1, rough: 0.22, metal: 0.2 }));
+      cr.scale.set(sc, hh, sc); cr.position.set(x, y, z); cr.rotation.z = rz; g.add(cr);
+    });
+    const gl = makeGlow('#7fe8ff', 1.3, 0.5); gl.position.y = 0.75; g.add(gl);
+  } else { // shrinePillar
+    const marble = '#c8d8ea', marbleD = '#8fa6bd', gold = '#ffd166';
+    const base = new THREE.Mesh(GEO.cylTaper, makeMat(marbleD, { rough: 0.6 }));
+    base.scale.set(0.46, 0.3, 0.46); base.position.y = 0.15; g.add(base);
+    const shaft = new THREE.Mesh(GEO.cyl, makeMat(marble, { rough: 0.45 }));
+    shaft.scale.set(0.24, 1.15, 0.24); shaft.position.y = 0.86; g.add(shaft);
+    const ring = new THREE.Mesh(GEO.torus, makeMat(gold, { emissive: '#ffb03a', emi: 0.8, rough: 0.3, metal: 0.6 }));
+    ring.rotation.x = Math.PI / 2; ring.scale.set(0.27, 0.27, 0.5); ring.position.y = 1.25; g.add(ring);
+    const cap = new THREE.Mesh(GEO.box, makeMat(marbleD, { rough: 0.55 }));
+    cap.scale.set(0.56, 0.14, 0.56); cap.position.y = 1.5; g.add(cap);
+    const orb = new THREE.Mesh(GEO.sphere, makeMat('#e2c8ff', { emissive: '#a96bff', emi: 1.4, rough: 0.2 }));
+    orb.scale.setScalar(0.13); orb.position.y = 1.72; g.add(orb);
+    const gl = makeGlow('#c79aff', 1.05, 0.55); gl.position.y = 1.72; g.add(gl);
+  }
+  addShadowBlob(g, kind === 'ruinWall' ? 0.62 : 0.5, 0.34);
+  return g;
+}
+
+function buildObstacles(G, cfg, roomIdx) {
+  const b = BIOME_BY_KEY[cfg.biome] || BIOMES[0];
+  const rng = mulberry32((cfg.id * 6151 + roomIdx * 271 + 91) >>> 0);
+  const kinds = ({
+    forest: ['rock', 'crate', 'tree', 'rock', 'crate'],
+    cave:   ['crystal', 'rock', 'crystal', 'crate', 'rock'],
+    beach:  ['rock', 'crate', 'rock', 'crystal', 'crate'],
+    ruins:  ['pillar', 'ruinWall', 'rock', 'pillar', 'ruinWall'],
+    shrine: ['shrinePillar', 'crystal', 'ruinWall', 'shrinePillar', 'crystal']
+  })[b.key] || ['rock', 'crate'];
+  const count = Math.min(12, 8 + Math.floor(rng() * 3) + (roomIdx === 4 ? 1 : 0));
+  const placed = [];
+  const special = Game.roomType === 'special' || roomIdx === 2;
+  const okPos = (x, z, r) => {
+    if (Math.abs(x) < 1.55) return false;      // 중앙 통로 확보
+    if (Math.abs(x) > ROOM.hw - 0.45 - r) return false;
+    if (z < -ROOM.hl + 2.2 + r) return false;
+    if (z > ROOM.hl - 2.6 - r) return false;
+    if (Math.hypot(x, z - (ROOM.hl - 1.85)) < 2.4 + r) return false;   // 시작 지점
+    if (Math.hypot(x, z + (ROOM.hl - 0.4)) < 2.4 + r) return false;    // 포탈 동선
+    if (special && Math.hypot(x, z + ROOM.hl * 0.3) < 2.0 + r) return false; // 특수 방 제단
+    if (placed.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.85)) return false;
+    return true;
+  };
+  for (let i = 0; i < count; i++) {
+    const kind = kinds[Math.floor(rng() * kinds.length)];
+    const info = OBSTACLE_INFO[kind];
+    let spot = null;
+    for (let t = 0; t < 80 && !spot; t++) {
+      const side = (rng() < 0.5 ? -1 : 1);
+      const span = Math.max(0.15, (ROOM.hw - 0.5 - info.r) - 1.55);
+      const x = side * (1.55 + rng() * span);
+      const z = -ROOM.hl + 2.8 + rng() * (ROOM.hl * 2 - 5.8);
+      if (okPos(x, z, info.r)) spot = { x, z };
+    }
+    if (!spot) continue;
+    const mesh = makeObstacleMesh(kind, Math.floor(rng() * 4));
+    mesh.position.set(spot.x, 0, spot.z);
+    mesh.rotation.y = (rng() < 0.5 ? -1 : 1) * 0.12 * (kind === 'ruinWall' ? 0 : 1);
+    G.add(mesh);
+    const rec = { x: spot.x, z: spot.z, r: info.r, h: info.h, kind, mesh };
+    placed.push(rec);
+    Room.obstacles.push(rec);
+  }
+}
+
+function obstacleAt(x, z, pad) {
+  pad = pad || 0;
+  for (const o of Room.obstacles) {
+    const rr = o.r + pad, dx = x - o.x, dz = z - o.z;
+    if (dx * dx + dz * dz < rr * rr) return o;
+  }
+  return null;
+}
+function pushOutObstacles(x, z, r) {
+  for (let it = 0; it < 2; it++) {
+    for (const o of Room.obstacles) {
+      const dx = x - o.x, dz = z - o.z, rr = o.r + r, d2 = dx * dx + dz * dz;
+      if (d2 < rr * rr) {
+        const d = Math.sqrt(d2) || 0.0001;
+        x = o.x + (dx / d) * rr; z = o.z + (dz / d) * rr;
+      }
+    }
+  }
+  return { x, z };
+}
+/* 선분(ax,az)->(bx,bz)이 장애물 원과 충돌하는지 — 화살/탄 충돌용 */
+function segObstacle(ax, az, bx, bz, r) {
+  let best = null;
+  const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz || 1e-6;
+  for (const o of Room.obstacles) {
+    const fx = ax - o.x, fz = az - o.z, rr = o.r + r;
+    let t = -(fx * dx + fz * dz) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const ex = fx + dx * t, ez = fz + dz * t;
+    if (ex * ex + ez * ez < rr * rr) {
+      const d = Math.hypot(ex, ez) || 0.0001;
+      if (!best || t < best.t) best = { o, t, nx: ex / d, nz: ez / d, rr };
+    }
+  }
+  return best;
+}
+
 function buildHazards(G, cfg, roomIdx) {
   const b = BIOME_BY_KEY[cfg.biome] || BIOMES[0];
   const type = b.hazard;
   const rng = mulberry32((cfg.id * 7919 + roomIdx * 131 + 17) >>> 0);
-  const count = roomIdx === 4 ? 2 : 2 + (rng() < 0.5 ? 1 : 0);
+  const count = roomIdx === 4 ? 2 : (roomIdx === 2 ? 2 : 3 + (rng() < 0.5 ? 1 : 0));
   const used = [];
   const tryPos = (idx) => {
-    for (let t = 0; t < 40; t++) {
-      const side = (idx % 2 === 0 ? -1 : 1) * (t < 25 ? 1 : -1);
-      const x = side * (1.12 + rng() * 0.36);
-      const z = -3.2 + rng() * 5.2;
-      const r = 0.5 + rng() * 0.15;
+    for (let t = 0; t < 70; t++) {
+      const side = (idx % 2 === 0 ? -1 : 1) * (t < 40 ? 1 : -1);
+      const x = side * (1.12 + rng() * (ROOM.hw - 1.95));
+      const z = -ROOM.hl + 2.2 + rng() * (ROOM.hl * 2 - 4.6);
+      const r = 0.5 + rng() * 0.16;
       if (Math.abs(x) - r < 0.2) continue;    // 중앙 동선 확보
-      if (Math.abs(z) > ROOM.hl - 1.3 - r) continue;
-      if (Math.hypot(x, z - (ROOM.hl - 1.0)) < r + 1.05) continue;   // 입구
-      if (Math.hypot(x, z + (ROOM.hl - 0.4)) < r + 1.15) continue;  // 포탈
+      if (Math.abs(z) > ROOM.hl - 1.5 - r) continue;
+      if (Math.hypot(x, z - (ROOM.hl - 1.85)) < r + 1.25) continue;   // 입구
+      if (Math.hypot(x, z + (ROOM.hl - 0.4)) < r + 1.35) continue;  // 포탈
+      if (Room.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 0.3)) continue;
       if (used.some(u => Math.hypot(u.x - x, u.z - z) < u.r + r + 0.6)) continue;
       return { x, z, r };
     }
@@ -2060,7 +2305,6 @@ function buildHazards(G, cfg, roomIdx) {
     const glow = makeGlow(st.light, p.r * 2.5, 0.36);
     glow.position.y = 0.12;
     grp.add(glow);
-    // 잔물결/불티 스프라이트
     const motes = [];
     for (let k = 0; k < 4; k++) {
       const m = makeGlow(type === 'lava' ? '#ffd05a' : (type === 'poison' ? '#c8ff7a' : (type === 'water' ? '#d8f7ff' : (type === 'spike' ? '#ffb0b0' : '#e2c8ff'))), 0.16, 0.9);
@@ -2626,7 +2870,7 @@ function makeArcherMesh(starterColor, weaponId) {
   heroLight.position.set(0, 1.6, 0.5);
   g.add(heroLight);
 
-  g.scale.setScalar(1.06);
+  g.scale.setScalar(0.72);
   g.userData.rig = rig;
   return g;
 }
@@ -3116,6 +3360,7 @@ const Game = {
   portalOpen: false, transitioning: false, eventShown: false, eventPendingAt: 0,
   time: 0, runStart: 0, inRun: false, god: false,
   px: 0, pz: ROOM.hl - 1.05, moveX: 0, moveZ: 0, moving: false, walkT: 0, lastDirX: 0, lastDirZ: -1,
+  camX: 0, camZ: 7.3,
   hp: 100, maxHp: 100, shield: 0, shieldMax: 0, shieldTimer: 0, invuln: 0,
   level: 1, exp: 0, expNeed: 10, pendingLv: 0, perkLv: {}, boons: { hpMul: 1, atkMul: 1, revive: 0 },
   atk: 10, critChance: 0.05, critMult: 1.6, fireInterval: 0.38, moveSpeed: 3.0,
@@ -3770,10 +4015,10 @@ function ensureHeroMesh() {
   Game.heroWeapon = weaponId;
   Game.rig = mesh.userData.rig;
   const aura = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  aura.rotation.x = -Math.PI / 2; aura.position.y = 0.045; aura.scale.setScalar(0.52); aura.visible = false;
+  aura.rotation.x = -Math.PI / 2; aura.position.y = 0.045; aura.scale.setScalar(0.78); aura.visible = false;
   mesh.add(aura); Game.auraMesh = aura;
   const sh = new THREE.Mesh(GEO.sphere, new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
-  sh.scale.set(0.74, 0.84, 0.74); sh.position.y = 0.88; sh.visible = false;
+  sh.scale.set(1.08, 1.18, 1.08); sh.position.y = 0.88; sh.visible = false;
   mesh.add(sh); Game.shieldMesh = sh;
   refreshHeroFace();
 }
@@ -3844,7 +4089,7 @@ function buildSpecialCenter(type) {
       h.scale.set(0.08, 0.32, 0.08); h.position.set(s * 0.2, 1.48, 0); h.rotation.z = s * -0.25; g.add(h);
     });
   }
-  g.position.set(0, 0, -2.3);
+  g.position.set(0, 0, -ROOM.hl * 0.30);
   Room.group.add(g);
 }
 
@@ -3893,6 +4138,8 @@ function enterRoom(idx, first) {
   Game.moveX = 0; Game.moveZ = 0; Game.moving = false;
   Game.dashT = 0; Game.invuln = Math.max(Game.invuln, 0.9);
   if (Game.heroMesh) Game.heroMesh.position.set(Game.px, 0, Game.pz);
+  Game.camX = 0;
+  Game.camZ = clamp(Game.pz + CAM_FOLLOW_Z, -ROOM.hl + CAM_Z_MIN_OFF, ROOM.hl + 2.4);
   syncCompanions();
   // BGM — 바이옴별 곡, 마지막 방은 보스전 곡
   const trackKey = plan.type === 'final' ? 'boss' : (MUSIC_TRACKS[Game.stage.biome] ? Game.stage.biome : 'forest');
@@ -3918,25 +4165,28 @@ function enterRoom(idx, first) {
 
 function pickSpawnPositions(n) {
   const pts = [];
-  const cols = [-1.45, -0.72, 0, 0.72, 1.45];
+  const cols = [];
+  const nCols = 7;
+  for (let i = 0; i < nCols; i++) cols.push(-ROOM.hw + 0.9 + i * ((ROOM.hw * 2 - 1.8) / (nCols - 1)));
   let tries = 0;
-  while (pts.length < n && tries++ < 240) {
-    const x = cols[Math.floor(Math.random() * cols.length)] + (Math.random() - 0.5) * 0.35;
-    const z = -4.15 + Math.random() * 4.0;
+  while (pts.length < n && tries++ < 700) {
+    const x = cols[Math.floor(Math.random() * cols.length)] + (Math.random() - 0.5) * 0.3;
+    const z = -ROOM.hl + 2.0 + Math.random() * (ROOM.hl * 2 - 5.0);
     if (Math.abs(x) > ROOM.hw - 0.55) continue;
-    if (Math.hypot(x - Game.px, z - Game.pz) < 2.4) continue;
-    if (Room.hazards.some(h => Math.hypot(h.x - x, h.z - z) < h.r + 0.4)) continue;
-    if (pts.some(p => Math.hypot(p.x - x, p.z - z) < 0.85)) continue;
+    if (Math.hypot(x - Game.px, z - Game.pz) < 2.6) continue;
+    if (Room.hazards.some(h => Math.hypot(h.x - x, h.z - z) < h.r + 0.45)) continue;
+    if (Room.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.55)) continue;
+    if (pts.some(p => Math.hypot(p.x - x, p.z - z) < 0.92)) continue;
     pts.push({ x, z });
   }
-  while (pts.length < n) pts.push({ x: (Math.random() - 0.5) * 2.2, z: -3.4 + Math.random() * 1.8 });
+  while (pts.length < n) pts.push({ x: (Math.random() - 0.5) * (ROOM.hw * 2 - 1.4), z: -ROOM.hl + 2.4 + Math.random() * 2.4 });
   return pts;
 }
 
 function spawnRoomEnemies(stage, idx) {
   const kinds = BIOME_MOBS[stage.biome] || BIOME_MOBS.forest;
-  let count = stage.mobsPerRoom + (idx === 3 ? 1 : 0);
-  count = Math.min(12, count);
+  let count = stage.mobsPerRoom + (idx === 3 ? 2 : 0);
+  count = Math.min(18, count);
   const positions = pickSpawnPositions(count);
   for (let i = 0; i < count; i++) {
     const kind = kinds[(i + idx * 2 + stage.id) % kinds.length];
@@ -3952,6 +4202,10 @@ function spawnEnemy(kind, x, z, opts = {}) {
   const hp = Math.round(stage.enemyHp * mob.hpMul * (elite ? 2.4 : 1));
   const atk = Math.round(stage.enemyAtk * mob.atkMul * (elite ? 1.25 : 1));
   const scale = mob.scale * (elite ? 1.28 : 1);
+  const er = mob.radius * (elite ? 1.28 : 1);
+  const safe = pushOutObstacles(x, z, er + 0.05);
+  x = clamp(safe.x, -ROOM.hw + er + 0.1, ROOM.hw - er - 0.1);
+  z = clamp(safe.z, -ROOM.hl + er + 0.1, ROOM.hl - er - 0.1);
   const mesh = makeMonsterMesh(mob.kind, mob.color, mob.trim, scale, elite);
   mesh.position.set(x, 0.02, z);
   mesh.scale.setScalar(0.01);
@@ -3986,13 +4240,14 @@ function spawnBoss() {
   const label = names[stage.biome] || (isDragon ? '드래곤' : '수호자');
   const hp = Math.round(stage.enemyHp * (isDragon ? 12 : 7.5));
   const atk = Math.round(stage.enemyAtk * (isDragon ? 1.55 : 1.35));
+  const bossZ = -ROOM.hl * 0.42;
   const mesh = isDragon ? makeBossDragon() : makeBossGuardian();
-  mesh.position.set(0, 0.02, -3.1);
+  mesh.position.set(0, 0.02, bossZ);
   mesh.scale.setScalar(0.01);
   scene.add(mesh);
   const baseColor = isDragon ? new THREE.Color('#d6473f') : new THREE.Color('#8f9aa8');
   const e = {
-    id: uid++, kind: isDragon ? 'dragon' : 'guardian', label, x: 0, z: -3.1, r: isDragon ? 0.95 : 0.92,
+    id: uid++, kind: isDragon ? 'dragon' : 'guardian', label, x: 0, z: bossZ, r: isDragon ? 0.95 : 0.92,
     hp, maxHp: hp, atk, spd: isDragon ? 1.15 : 0.9, ai: 'boss', exp: 5, pts: stage.bossPts,
     elite: false, isBoss: true,
     boss: { kind: isDragon ? 'dragon' : 'guardian', name: label, state: 'intro', t: 1.0, next: 1.6, enraged: false, attack: null, chargeDX: 0, chargeDZ: -1, hitPlayer: false, slamPts: [] },
@@ -4010,8 +4265,8 @@ function spawnBoss() {
   Game.shake = 0.55;
   sfx('demon');
   after(0.25, () => sfx('warn'));
-  spawnRingFX(0, -3.1, 2.3, '#ff7a5c', 0.7);
-  spawnParticles(0, 0.8, -3.1, '#ff9a6c', 12, { speed: 3, size: 0.4, life: 0.6 });
+  spawnRingFX(0, bossZ, 2.3, '#ff7a5c', 0.7);
+  spawnParticles(0, 0.8, bossZ, '#ff9a6c', 12, { speed: 3, size: 0.4, life: 0.6 });
   return e;
 }
 function UpdateBossHack(e) { /* boss bar is rendered from Game.boss */ }
@@ -4052,7 +4307,7 @@ function healPlayer(amount) {
   Game.hp = Math.min(Game.maxHp, Game.hp + amount);
   const got = Math.round(Game.hp - before);
   if (got > 0) {
-    spawnDmgNum(Game.px, 1.55, Game.pz, '+' + got, 'heal');
+    spawnDmgNum(Game.px, 1.18, Game.pz, '+' + got, 'heal');
     healFlashGreen(); sfx('exp'); updateHud();
   }
 }
@@ -4063,7 +4318,7 @@ function damagePlayer(dmg, opts = {}) {
   if (Game.shield > 0) {
     const ab = Math.min(Game.shield, dmg);
     Game.shield -= ab; dmg -= ab;
-    spawnDmgNum(Game.px, 1.55, Game.pz, '🛡 -' + ab, 'hurt');
+    spawnDmgNum(Game.px, 1.18, Game.pz, '🛡 -' + ab, 'hurt');
     spawnRingFX(Game.px, Game.pz, 0.9, '#7fe6ff', 0.3);
     sfx('shield');
     if (Game.shield <= 0) { Game.shieldTimer = 6; toast('보호막이 깨졌어요!'); }
@@ -4073,7 +4328,7 @@ function damagePlayer(dmg, opts = {}) {
   if (!opts.hazard) Game.invuln = 0.78; else Game.invuln = Math.max(Game.invuln, 0.2);
   Game.shake = Math.max(Game.shake, opts.hazard ? 0.15 : 0.38);
   hurtFlashRed(); sfx('hit');
-  spawnDmgNum(Game.px, 1.55, Game.pz, '-' + dmg, 'hurt');
+  spawnDmgNum(Game.px, 1.18, Game.pz, '-' + dmg, 'hurt');
   if (!opts.hazard) spawnParticles(Game.px, 0.8, Game.pz, '#ff7a7a', 6, { speed: 2 });
   updateHud();
   if (Game.hp <= 0) {
@@ -4148,7 +4403,7 @@ function killEnemy(e) {
   // 흡혈
   if (P('leech') > 0) {
     const h = Math.round(Game.maxHp * 0.02 * P('leech'));
-    if (h > 0) { Game.hp = Math.min(Game.maxHp, Game.hp + h); spawnDmgNum(Game.px, 1.55, Game.pz, '+' + h, 'heal'); }
+    if (h > 0) { Game.hp = Math.min(Game.maxHp, Game.hp + h); spawnDmgNum(Game.px, 1.18, Game.pz, '+' + h, 'heal'); }
   }
   removeMobBar(e);
   if (e.mesh) { scene.remove(e.mesh); disposeGroup(e.mesh); e.mesh = null; }
@@ -4235,8 +4490,8 @@ function spawnPlayerArrow(ang, dmg, opts = {}) {
   const style = opts.style || (P('godArrow') ? 'cyan' : 'gold');
   const mesh = acquireArrow(style);
   const ox = opts.ox != null ? opts.ox : Game.px, oz = opts.oz != null ? opts.oz : Game.pz;
-  const sx = ox + dx * 0.36, sz = oz + dz * 0.36;
-  mesh.position.set(sx, 0.72, sz);
+  const sx = ox + dx * 0.30, sz = oz + dz * 0.30;
+  mesh.position.set(sx, 0.62, sz);
   mesh.rotation.y = ang;
   mesh.scale.setScalar(opts.size || 1);
   Game.arrows.push({
@@ -4258,6 +4513,7 @@ function updateArrows(dt) {
     a.life -= dt;
     let dead = a.life <= 0;
     if (!dead) {
+      const pox = a.x, poz = a.z;
       a.x += a.dx * a.speed * dt;
       a.z += a.dz * a.speed * dt;
       const bx = ROOM.hw - 0.07, bz = ROOM.hl - 0.07;
@@ -4266,8 +4522,23 @@ function updateArrows(dt) {
         else dead = true;
       }
       if (!dead && Math.abs(a.z) > bz) {
-        if (a.bounces > 0) { a.bounces--; a.dz = -a.dz; a.z = clamp(a.z, -bz, bz); sfx('bounce'); spawnParticles(a.x, 0.7, a.z, '#bfefff', 2, { speed: 1.4, size: 0.2, life: 0.25 }); }
+        if (a.bounces > 0) { a.bounces--; a.dz = -a.dz; a.z = clamp(a.z, -bz, bz); sfx('bounce'); spawnParticles(a.x, 0.62, a.z, '#bfefff', 2, { speed: 1.4, size: 0.2, life: 0.25 }); }
         else dead = true;
+      }
+      if (!dead && Room.obstacles.length) {
+        const hitO = segObstacle(pox, poz, a.x, a.z, a.radius);
+        if (hitO) {
+          if (a.bounces > 0) {
+            a.bounces--;
+            const dot = a.dx * hitO.nx + a.dz * hitO.nz;
+            if (dot < 0) { a.dx -= 2 * dot * hitO.nx; a.dz -= 2 * dot * hitO.nz; }
+            const nl = Math.hypot(a.dx, a.dz) || 1; a.dx /= nl; a.dz /= nl;
+            a.x = hitO.o.x + hitO.nx * (hitO.rr + 0.03);
+            a.z = hitO.o.z + hitO.nz * (hitO.rr + 0.03);
+            sfx('bounce');
+            spawnParticles(a.x, 0.62, a.z, '#bfefff', 2, { speed: 1.4, size: 0.2, life: 0.25 });
+          } else dead = true;
+        }
       }
       if (!dead) {
         for (const e of Game.enemies) {
@@ -4294,7 +4565,7 @@ function updateArrows(dt) {
       }
     }
     if (dead) { releaseArrow(a.mesh); Game.arrows.splice(i, 1); continue; }
-    a.mesh.position.set(a.x, 0.72, a.z);
+    a.mesh.position.set(a.x, 0.62, a.z);
     a.mesh.rotation.y = Math.atan2(a.dx, a.dz);
   }
 }
@@ -4302,14 +4573,22 @@ function updateBullets(dt) {
   for (let i = Game.bullets.length - 1; i >= 0; i--) {
     const b = Game.bullets[i];
     b.life -= dt;
+    const b0x = b.x, b0z = b.z;
     b.x += b.dx * b.speed * dt; b.z += b.dz * b.speed * dt;
     let dead = b.life <= 0 || Math.abs(b.x) > ROOM.hw + 0.2 || Math.abs(b.z) > ROOM.hl + 0.2;
-    if (!dead && Game.dashT <= 0 && dist2(b.x, b.z, Game.px, Game.pz) < (b.radius + 0.32) * (b.radius + 0.32)) {
+    if (!dead && Room.obstacles.length) {
+      const hitO = segObstacle(b0x, b0z, b.x, b.z, b.radius * 0.6);
+      if (hitO) {
+        spawnParticles(hitO.o.x + hitO.nx * hitO.rr, 0.66, hitO.o.z + hitO.nz * hitO.rr, '#ffe0b0', 2, { speed: 1.2, size: 0.16, life: 0.22 });
+        dead = true;
+      }
+    }
+    if (!dead && Game.dashT <= 0 && dist2(b.x, b.z, Game.px, Game.pz) < (b.radius + 0.28) * (b.radius + 0.28)) {
       damagePlayer(b.dmg, { bullet: true });
       dead = true;
     }
     if (dead) { releaseBullet(b.mesh); Game.bullets.splice(i, 1); continue; }
-    b.mesh.position.set(b.x, 0.78 + Math.sin(Game.time * 10 + i) * 0.03, b.z);
+    b.mesh.position.set(b.x, 0.66 + Math.sin(Game.time * 10 + i) * 0.03, b.z);
   }
 }
 function spawnGem(x, z, exp) {
@@ -4512,7 +4791,11 @@ function updatePlayer(dt) {
     Game.px += Game.moveX * mag * sp * dt;
     Game.pz += Game.moveZ * mag * sp * dt;
   }
-  const r = 0.44;
+  const r = 0.30;
+  if (Room.obstacles.length) {
+    const pushed = pushOutObstacles(Game.px, Game.pz, r);
+    Game.px = pushed.x; Game.pz = pushed.z;
+  }
   Game.px = clamp(Game.px, -ROOM.hw + r, ROOM.hw - r);
   const northLimit = Game.portalOpen ? (Math.abs(Game.px) < 0.74 ? -ROOM.hl - 0.2 : -ROOM.hl + 0.95) : -ROOM.hl + 0.95;
   Game.pz = clamp(Game.pz, northLimit, ROOM.hl - 1.65);
@@ -4616,7 +4899,7 @@ function updateHeroVisual(dt) {
     Game.shieldMesh.visible = Game.shield > 0;
     if (Game.shield > 0) {
       const s = 0.92 + 0.06 * Math.sin(Game.time * 4);
-      Game.shieldMesh.scale.set(0.74 * s, 0.84 * s, 0.74 * s);
+      Game.shieldMesh.scale.set(1.08 * s, 1.18 * s, 1.08 * s);
       Game.shieldMesh.material.opacity = 0.16 + 0.08 * Math.sin(Game.time * 5);
     }
   }
@@ -4706,7 +4989,7 @@ function updateEnemies(dt) {
       }
       const ml = Math.hypot(mvx, mvz) || 1; mvx /= ml; mvz /= ml;
       e.touchCd -= dt;
-      if (dist < e.r + 0.36 && e.touchCd <= 0) {
+      if (dist < e.r + 0.30 && e.touchCd <= 0) {
         e.touchCd = 0.85;
         damagePlayer(Math.round(e.atk * 0.9));
       }
@@ -4719,6 +5002,10 @@ function updateEnemies(dt) {
       const ax = nx - h.x, az = nz - h.z, ad = Math.hypot(ax, az) || 1;
       nx = e.x + (ax / ad) * 0.12; nz = e.z + (az / ad) * 0.12;
       if (hazardAt(nx, nz, e.r * 0.4)) { nx = e.x; nz = e.z; }
+    }
+    if (Room.obstacles.length) {
+      const pushed = pushOutObstacles(nx, nz, e.r * 0.85);
+      nx = pushed.x; nz = pushed.z;
     }
     e.x = clamp(nx, -ROOM.hw + e.r, ROOM.hw - e.r);
     e.z = clamp(nz, -ROOM.hl + e.r, ROOM.hl - e.r);
@@ -4760,7 +5047,7 @@ function chooseBossAttack(e) {
   b.aimDX = aimx; b.aimDZ = aimz;
   if (pick === 'charge') {
     b.chargeDX = aimx; b.chargeDZ = aimz;
-    spawnTelegraphLine(e.x, e.z, aimx, aimz, 9.8, 1.25, 0.9, '#ff4d4d');
+    spawnTelegraphLine(e.x, e.z, aimx, aimz, 12.5, 1.25, 0.9, '#ff4d4d');
     b.state = 'windup'; b.t = 0.9;
     sfx('warn');
   } else if (pick === 'ring') {
@@ -4836,6 +5123,7 @@ function updateBoss(e, dt, timeSlowMul) {
   if (b.state === 'idle') {
     if (dist > 2.4) { e.x += (dx / dist) * spd * dt; e.z += (dz / dist) * spd * dt; }
     else if (dist < 1.5) { e.x -= (dx / dist) * spd * 0.6 * dt; e.z -= (dz / dist) * spd * 0.6 * dt; }
+    if (Room.obstacles.length) { const po = pushOutObstacles(e.x, e.z, e.r * 0.8); e.x = po.x; e.z = po.z; }
     e.x = clamp(e.x, -ROOM.hw + e.r, ROOM.hw - e.r);
     e.z = clamp(e.z, -ROOM.hl + e.r + 0.4, ROOM.hl - 2.6);
     e.mesh.position.set(e.x, 0.02, e.z);
@@ -4871,7 +5159,7 @@ function updateBoss(e, dt, timeSlowMul) {
         const kinds = BIOME_MOBS[Game.stage.biome] || BIOME_MOBS.forest;
         for (let i = 0; i < 2; i++) {
           const sx = (i === 0 ? -1 : 1) * 1.25;
-          spawnEnemy(kinds[Math.floor(Math.random() * kinds.length)], sx, clamp(e.z - 0.5, -4.6, -2.2), { elite: false });
+          spawnEnemy(kinds[Math.floor(Math.random() * kinds.length)], sx, clamp(e.z - 0.5, -ROOM.hl + 1.5, e.z + 0.5), { elite: false });
         }
         sfx('demon');
       }
@@ -4887,6 +5175,9 @@ function updateBoss(e, dt, timeSlowMul) {
     if (Math.abs(e.x) > ROOM.hw - e.r) { e.x = clamp(e.x, -ROOM.hw + e.r, ROOM.hw - e.r); hitWall = true; }
     if (e.z < -ROOM.hl + e.r + 0.3) { e.z = -ROOM.hl + e.r + 0.3; hitWall = true; }
     if (e.z > ROOM.hl - 1.2 - e.r) { e.z = ROOM.hl - 1.2 - e.r; hitWall = true; }
+    if (Room.obstacles.length && obstacleAt(e.x, e.z, e.r * 0.7)) {
+      const po = pushOutObstacles(e.x, e.z, e.r * 0.85); e.x = po.x; e.z = po.z; hitWall = true;
+    }
     if (!b.hitPlayer && dist2(e.x, e.z, Game.px, Game.pz) < (e.r + 0.45) * (e.r + 0.45)) {
       b.hitPlayer = true;
       damagePlayer(Math.round(e.atk * 1.3));
@@ -5005,6 +5296,8 @@ function prepareLobbyScene() {
   Game.px = 0; Game.pz = 0.9; Game.moveX = 0; Game.moveZ = 0; Game.moving = false;
   ensureHeroMesh();
   if (Game.heroMesh) { Game.heroMesh.position.set(Game.px, 0, Game.pz); Game.heroMesh.rotation.set(0, 0, 0); Game.heroMesh.visible = true; }
+  Game.camX = 0;
+  Game.camZ = clamp(Game.pz + CAM_FOLLOW_Z, -ROOM.hl + CAM_Z_MIN_OFF, ROOM.hl + 2.4);
   updateHeroVisual(0.016);
 }
 function goLobby() {
@@ -5218,7 +5511,7 @@ function startBdayVideo() {
     const cap = $('bdayCaption');
     if (cap) {
       if (el < 2.4) cap.textContent = '♪ 생일 축하합니다, 사랑하는 매튜! ♪';
-      else if (el < 5.2) cap.textContent = '매튜가 궁수의전설2 스타일 전설의 아처가 되었어요!';
+      else if (el < 5.2) cap.textContent = '매튜가 매튜의 모험 전설의 아처가 되었어요!';
       else cap.textContent = '멈추면 자동 사격! 방을 클리어하고 북쪽 포탈로 나아가요!';
     }
     bdayAnimId = requestAnimationFrame(render);
@@ -5291,18 +5584,25 @@ function tick(now) {
   if (!frozen) Game.time += dt;
   let gdt = dt;
   if (Game.slowmo > 0) { Game.slowmo -= dt; gdt = dt * 0.35; }
-  // 카메라 흔들림
+  // 카메라 — 확장된 방 안에서 플레이어를 부드럽게 따라가고, 방 끝에서는 벽이 보이도록 고정
   if (Game.freeCam) {
     const fc = Game.freeCam;
     camera.position.set(fc.x, fc.y, fc.z);
     camera.lookAt(fc.lx, fc.ly, fc.lz);
-  } else if (Game.shake > 0.002) {
-    Game.shake *= Math.pow(0.0025, dt);
-    camera.position.set((Math.random() - 0.5) * Game.shake * 0.32, 9.7 + (Math.random() - 0.5) * Game.shake * 0.22, 7.3);
-    camera.lookAt(0, 0.2, 0.0);
-  } else if (camera.position.y !== 9.7 || camera.position.x !== 0) {
-    camera.position.set(0, 9.7, 7.3);
-    camera.lookAt(0, 0.2, 0.0);
+  } else {
+    const tx = clamp(Game.px * 0.85, -(ROOM.hw - 2.15), ROOM.hw - 2.15);
+    const tz = clamp(Game.pz + CAM_FOLLOW_Z, -ROOM.hl + CAM_Z_MIN_OFF, ROOM.hl + 2.4);
+    const k = Math.min(1, dt * 5.0);
+    Game.camX = lerp(Game.camX, tx, k);
+    Game.camZ = lerp(Game.camZ, tz, Math.min(1, dt * 4.2));
+    let sx = 0, sy = 0;
+    if (Game.shake > 0.002) {
+      Game.shake *= Math.pow(0.0025, dt);
+      sx = (Math.random() - 0.5) * Game.shake * 0.32;
+      sy = (Math.random() - 0.5) * Game.shake * 0.22;
+    }
+    camera.position.set(Game.camX + sx, CAM_Y + sy, Game.camZ);
+    camera.lookAt(Game.camX, CAM_LOOK_Y, Game.camZ - CAM_DZ);
   }
 
   updateRoomFX(dt, Game.time);
@@ -5388,6 +5688,11 @@ window.MCB = {
     freeCam(x, y, z, lx, ly, lz) { Game.freeCam = (x == null) ? null : { x, y, z, lx, ly, lz }; },
     noShoot(on) { Game.noShoot = on !== false; },
     hazards() { return Room.hazards.map(h => ({ x: h.x, z: h.z, r: h.r, type: h.type })); },
+    obstacles() { return Room.obstacles.map(o => ({ x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: o.r, kind: o.kind })); },
+    arrowTest(ox, oz, ang, bounces) { spawnPlayerArrow(ang, 10, { bounces: bounces == null ? 1 : bounces, pierce: 0 }); const a = Game.arrows[Game.arrows.length - 1]; a.x = ox; a.z = oz; return { dx: +a.dx.toFixed(2), dz: +a.dz.toFixed(2) }; },
+    arrows() { return Game.arrows.map(a => ({ x: +a.x.toFixed(2), z: +a.z.toFixed(2), dx: +a.dx.toFixed(2), dz: +a.dz.toFixed(2), bounces: a.bounces })); },
+    clearArrows() { for (const a of Game.arrows) releaseArrow(a.mesh); Game.arrows.length = 0; },
+    cam() { return { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2), camX: +Game.camX.toFixed(2), camZ: +Game.camZ.toFixed(2) }; },
     addPoints(n) { Save.points += n; persistSave(); updateHud(); }
   }
 };
