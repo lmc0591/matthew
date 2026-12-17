@@ -974,6 +974,7 @@ function makeVoxelBox(w, h, d, colorHex, emissiveHex = null, opacity = 1) {
 }
 
 function makePart(geo, colorHex, opts = {}) {
+  opts = opts || {};
   const mat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(colorHex),
     roughness: opts.rough == null ? 0.7 : opts.rough,
