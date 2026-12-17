@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091826">
 <title>매튜의 큐브몬 아처 · 궁수의전설2 스타일</title>
+<script>
+/* 실행 중 오류를 모아 두는 진단용 훅 (콘솔을 볼 수 없는 환경에서도 확인 가능) */
+window.MCB_ERRORS = [];
+addEventListener('error', e => { try { window.MCB_ERRORS.push(String((e && e.message) || e)); } catch (x) {} });
+addEventListener('unhandledrejection', e => { try { window.MCB_ERRORS.push('rejection: ' + String(e && e.reason)); } catch (x) {} });
+</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#07131e;color:#f2f8ff;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -19,7 +25,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .hudRow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
 .pill{display:flex;align-items:center;gap:6px;background:rgba(10,27,41,.82);border:1px solid rgba(135,208,240,.28);border-radius:12px;padding:5px 9px;backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.32)}
 .stagePill{background:linear-gradient(180deg,rgba(255,209,102,.22),rgba(234,162,58,.12));border-color:rgba(255,209,102,.55);color:#ffe9b0;font-weight:800;font-size:.76rem;white-space:nowrap;max-width:52%;overflow:hidden;text-overflow:ellipsis}
-.hpBox{flex:1 1 auto;min-width:100px;display:flex;flex-direction:column;gap:3px}
+.hpBox{flex:1 1 auto;min-width:100px;display:flex;flex-direction:row;align-items:center;gap:6px}
+.heroFace{width:27px;height:27px;border-radius:50%;object-fit:cover;object-position:50% 42%;border:1.6px solid rgba(255,209,102,.9);box-shadow:0 0 9px rgba(255,190,90,.5);flex:0 0 auto;background:#1b3a52}
+.hpCol{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
+.heroBadge{display:inline-flex;align-items:center;gap:7px;margin:4px 0 0;padding:3px 11px 3px 3px;border-radius:999px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.55);font-size:.72rem;font-weight:800;color:#ffe9b0}
+.heroBadge img{width:27px;height:27px;border-radius:50%;object-fit:cover;object-position:50% 42%;border:1.6px solid #ffd166;background:#1b3a52}
 .hpTop{display:flex;justify-content:space-between;font-size:.68rem;font-weight:700;color:#d6ecfa;gap:6px}
 .bar{height:7px;border-radius:999px;background:rgba(3,11,18,.9);border:1px solid rgba(135,208,240,.25);overflow:hidden}
 .bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#44d87c,#98f5b8);transition:width .18s}
@@ -211,8 +221,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <div class="hudRow">
       <div class="pill stagePill" id="stageLabel">STAGE 1 · 숲속 성채</div>
       <div class="pill hpBox">
-        <div class="hpTop"><span id="heroTitle">매튜 &amp; 새싹큐브</span><span id="hpText">100 / 100</span></div>
-        <div class="bar"><i id="hpBar"></i></div>
+        <img class="heroFace" src="matthew-face.jpg" alt="매튜 얼굴">
+        <div class="hpCol">
+          <div class="hpTop"><span id="heroTitle">매튜 &amp; 새싹큐브</span><span id="hpText">100 / 100</span></div>
+          <div class="bar"><i id="hpBar"></i></div>
+        </div>
       </div>
       <div class="pill ptsPill" id="ptsText">★ 20 P</div>
     </div>
@@ -280,6 +293,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <img src="cover.jpg" alt="큐브몬 섬 표지" class="coverMini" onerror="this.style.display='none'">
     <div class="kicker">CUBEMON ARCHER · ARCHERO STYLE</div>
     <h1 class="title">매튜의 큐브몬 아처</h1>
+    <div class="heroBadge"><img src="matthew-face.jpg" alt="매튜 얼굴"><span>아처 매튜 · 실제 얼굴 반영</span></div>
     <p class="desc">이동하면 회피, <b style="color:#ffd166">멈추면 자동 사격!</b><br>몬스터를 잡아 포인트를 모으고, 상점에서 장비 강화와 영구 재능에 투자하세요.</p>
 
     <div class="starterGrid" id="starterGrid"></div>
@@ -427,6 +441,16 @@ let audioCtx = null;
    ========================================================================= */
 const SFX = { master: null, noise: null, lastAt: Object.create(null), voices: 0 };
 
+/* BGM은 배경으로 낮게 깔리고, 효과음이 확실히 앞으로 나오도록 레벨을 나눈다.
+   (요청: BGM 0.15~0.18 대폭 하향 / SFX 마스터 게인 상향) */
+const BGM_VOL = { world: 0.16, battle: 0.15 };
+function applyBgmVolume() {
+  const w = document.getElementById('bgmWorld');
+  const b = document.getElementById('bgmBattle');
+  if (w) w.volume = BGM_VOL.world;
+  if (b) b.volume = BGM_VOL.battle;
+}
+
 const SFX_CD = {
   shoot: 0.05, enemyHit: 0.045, crit: 0.06, kill: 0.04, bossKill: 0.5,
   dash: 0.14, burst: 0.2, burst_fire: 0.2, burst_ice: 0.2, burst_earth: 0.2,
@@ -441,14 +465,15 @@ function ensureSfxBus() {
   if (!audioCtx) return null;
   if (!SFX.master) {
     const g = audioCtx.createGain();
-    g.gain.value = 0.9;
+    // SFX 마스터 게인 — BGM(0.15~0.18)보다 훨씬 앞으로 나오게 크게 올린다.
+    g.gain.value = 2.6;
     try {
       const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -16;
-      comp.knee.value = 22;
-      comp.ratio.value = 9;
-      comp.attack.value = 0.002;
-      comp.release.value = 0.16;
+      comp.threshold.value = -9;
+      comp.knee.value = 12;
+      comp.ratio.value = 12;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.15;
       g.connect(comp);
       comp.connect(audioCtx.destination);
     } catch (e) {
@@ -514,6 +539,7 @@ function unlockAudio() {
     if (AC && !audioCtx) audioCtx = new AC();
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     if (audioCtx) ensureSfxBus();
+    applyBgmVolume();
     const bgm = document.getElementById('bgmWorld');
     if (bgm && bgm.paused) bgm.play().catch(() => {});
   } catch (e) {}
@@ -521,6 +547,7 @@ function unlockAudio() {
 function syncSoundButton() {
   const btn = document.getElementById('sndBtn');
   if (btn) btn.textContent = Save.soundOn ? '♪ ON' : '♪ OFF';
+  applyBgmVolume();
   const bgm = document.getElementById('bgmWorld');
   if (!Save.soundOn && bgm) bgm.pause();
   else if (Save.soundOn && audioCtx && bgm && bgm.paused) bgm.play().catch(() => {});
@@ -914,14 +941,18 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// 궁수의전설2 느낌의 부드러운 모바일 3D — 필름 톤 매핑 + 환경 반사
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#7ec4cf');
 scene.fog = new THREE.FogExp2('#96d0d8', 0.013);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
-const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.6);
-const dirLight = new THREE.DirectionalLight('#fff2cf', 1.0);
+const hemiLight = new THREE.HemisphereLight('#eef6ff', '#4b7d42', 0.85);
+const dirLight = new THREE.DirectionalLight('#fff2cf', 1.75);
 dirLight.position.set(-10, 24, -9);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -932,7 +963,35 @@ dirLight.shadow.camera.top = 20;
 dirLight.shadow.camera.bottom = -20;
 dirLight.shadow.camera.near = 1;
 dirLight.shadow.camera.far = 80;
-scene.add(hemiLight, dirLight, dirLight.target);
+// 뒤에서 감싸는 림 라이트 — 캐릭터·몬스터 윤곽이 배경에서 떠 보이게
+const rimLight = new THREE.DirectionalLight('#a9e8ff', 1.15);
+rimLight.position.set(9, 13, -14);
+const fillLight = new THREE.DirectionalLight('#ffdcb0', 0.5);
+fillLight.position.set(-9, 7, 12);
+scene.add(hemiLight, dirLight, dirLight.target, rimLight, fillLight);
+
+/* 하늘 그라데이션 환경맵 — 외부 HDR 없이 부드러운 하이라이트/금속 반사를 만든다 */
+function makeSkyEnv() {
+  const w = 64, h = 32;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0.00, '#dff1ff');
+  g.addColorStop(0.42, '#bfe4f5');
+  g.addColorStop(0.52, '#f6e6c4');
+  g.addColorStop(0.68, '#8fae7a');
+  g.addColorStop(1.00, '#3f5540');
+  x.fillStyle = g;
+  x.fillRect(0, 0, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const skyEnv = makeSkyEnv();
+scene.environment = skyEnv;
+if ('environmentIntensity' in scene) scene.environmentIntensity = 0.55;
 
 const gateLight = new THREE.PointLight('#ffd166', 0.0, 22, 2);
 gateLight.position.set(0, 4.2, -15.8);
@@ -949,21 +1008,61 @@ gateLight.position.set(0, 4.2, -ARENA_HALF + 3.4);
 
 const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
-  sphere: new THREE.SphereGeometry(1, 12, 10),
-  cone: new THREE.ConeGeometry(1, 1, 8),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 10),
-  torus: new THREE.TorusGeometry(1, 0.08, 6, 20),
+  sphere: new THREE.SphereGeometry(1, 14, 10),
+  sphereHi: new THREE.SphereGeometry(1, 24, 18),
+  cone: new THREE.ConeGeometry(1, 1, 12),
+  coneHi: new THREE.ConeGeometry(1, 1, 20),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 14),
+  cylTaper: new THREE.CylinderGeometry(0.62, 1, 1, 16),
+  capsule: new THREE.CapsuleGeometry(0.5, 1, 6, 16),
+  torus: new THREE.TorusGeometry(1, 0.08, 8, 26),
   ring: new THREE.RingGeometry(1, 1.12, 28),
-  plane: new THREE.PlaneGeometry(1, 1)
+  plane: new THREE.PlaneGeometry(1, 1),
+  ico: new THREE.IcosahedronGeometry(1, 1)
 };
+const SHARED_GEO = new Set(Object.values(GEO));
+
+/* 부드러운 발광 스프라이트 (블룸 없이 빛 번짐 표현) */
+const GLOW_TEX = (function () {
+  const s = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,255,255,.72)');
+  g.addColorStop(0.55, 'rgba(255,255,255,.22)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+function makeGlow(colorHex, size, opacity = 0.75) {
+  const mat = new THREE.SpriteMaterial({
+    map: GLOW_TEX,
+    color: new THREE.Color(colorHex),
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(size, size, 1);
+  sp.userData.sharedGeo = true;
+  return sp;
+}
 
 function makeVoxelBox(w, h, d, colorHex, emissiveHex = null, opacity = 1) {
   const mat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(colorHex),
-    roughness: 0.7,
+    roughness: 0.55,
     metalness: 0.06,
     emissive: new THREE.Color(emissiveHex || 0x000000),
-    emissiveIntensity: emissiveHex ? 0.5 : 0,
+    emissiveIntensity: emissiveHex ? 0.7 : 0,
     transparent: opacity < 1,
     opacity
   });
@@ -974,24 +1073,28 @@ function makeVoxelBox(w, h, d, colorHex, emissiveHex = null, opacity = 1) {
   return m;
 }
 
-function makePart(geo, colorHex, opts = {}) {
+function makeMat(colorHex, opts = {}) {
   opts = opts || {};
-  const mat = new THREE.MeshStandardMaterial({
+  return new THREE.MeshStandardMaterial({
     color: new THREE.Color(colorHex),
-    roughness: opts.rough == null ? 0.7 : opts.rough,
-    metalness: opts.metal == null ? 0.08 : opts.metal,
+    roughness: opts.rough == null ? 0.62 : opts.rough,
+    metalness: opts.metal == null ? 0.06 : opts.metal,
     emissive: new THREE.Color(opts.emissive || 0x000000),
-    emissiveIntensity: opts.emi == null ? 0.5 : opts.emi,
+    emissiveIntensity: opts.emi == null ? 0.6 : opts.emi,
     transparent: opts.opacity != null && opts.opacity < 1,
     opacity: opts.opacity == null ? 1 : opts.opacity,
-    flatShading: !!opts.flat
+    flatShading: !!opts.flat,
+    side: opts.side || THREE.FrontSide,
+    envMapIntensity: opts.env == null ? 0.9 : opts.env
   });
-  const m = new THREE.Mesh(geo, mat);
+}
+
+function makePart(geo, colorHex, opts = {}) {
+  const m = new THREE.Mesh(geo, makeMat(colorHex, opts));
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
 }
-
 function boxPart(w, h, d, color, x, y, z, opts) {
   const m = makePart(GEO.box, color, opts);
   m.scale.set(w, h, d);
@@ -1001,12 +1104,15 @@ function boxPart(w, h, d, color, x, y, z, opts) {
 
 function disposeGroup(g) {
   g.traverse(o => {
-    if (o.geometry && o.geometry !== GEO.box && o.geometry !== GEO.sphere && o.geometry !== GEO.cone && o.geometry !== GEO.cyl && o.geometry !== GEO.torus && o.geometry !== GEO.ring && o.geometry !== GEO.plane) {
+    const sharedGeo = (o.userData && o.userData.sharedGeo) || (o.isSprite && o.isSprite);
+    if (o.geometry && !SHARED_GEO.has(o.geometry) && !sharedGeo) {
       o.geometry.dispose();
     }
     if (o.material) {
-      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
-      else o.material.dispose();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => {
+        if (!(m.userData && m.userData.shared)) m.dispose();
+      });
     }
   });
 }
@@ -1097,15 +1203,24 @@ function buildArena(cfg) {
     arenaGroup.add(ew, ww);
   }
 
-  // 모서리 탑
+  // 모서리 탑 (둥근 탑신 + 콘 지붕)
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-    const tx = sx * (ARENA_HALF - 0.2), tz = sz * (ARENA_HALF - 0.2);
-    const tower = boxPart(2.6, 3.4, 2.6, b.wall, tx, 1.7, tz);
-    const cap = boxPart(3.0, 0.4, 3.0, b.stone, tx, 3.5, tz);
-    const cap2 = boxPart(1.2, 0.5, 1.2, b.stone, tx, 3.9, tz);
-    arenaGroup.add(tower, cap, cap2);
-    // 탑 위 횃불
-    addTorch(tx, 4.3, tz, b);
+    const tx = sx * (ARENA_HALF - 0.6), tz = sz * (ARENA_HALF - 0.6);
+    const tower = makePart(GEO.cyl, b.wall, { rough: 0.94 });
+    tower.scale.set(1.35, 1.7, 1.35);
+    tower.position.set(tx, 1.7, tz);
+    const band = makePart(GEO.cylTaper, b.stone, { rough: 0.88 });
+    band.scale.set(1.55, 0.22, 1.55);
+    band.position.set(tx, 3.42, tz);
+    const roof = makePart(GEO.coneHi, b.wall2, { rough: 0.86 });
+    roof.scale.set(1.72, 1.05, 1.72);
+    roof.position.set(tx, 4.05, tz);
+    const finial = makePart(GEO.sphere, b.accent, { emissive: b.accent, emi: 1.4 });
+    finial.scale.setScalar(0.17);
+    finial.position.set(tx, 4.68, tz);
+    arenaGroup.add(tower, band, roof, finial);
+    // 탑 앞 횃불
+    addTorch(tx * 0.93, 3.3, tz * 0.93, b);
   });
 
   // 북쪽 게이트 (아치 + 포탈)
@@ -1116,12 +1231,20 @@ function buildArena(cfg) {
     if (i === 0) continue;
     [-1, 1].forEach(side => {
       const px = side * (ARENA_HALF - 2.6), pz = i * 7;
-      const pillar = makePart(GEO.cyl, b.stone, { rough: 0.85 });
-      pillar.scale.set(0.55, 3.0, 0.55);
+      const pillar = makePart(GEO.cylTaper, b.stone, { rough: 0.88 });
+      pillar.scale.set(0.62, 3.0, 0.62);
       pillar.position.set(px, 1.5, pz);
-      const capTop = boxPart(1.4, 0.32, 1.4, b.stone, px, 3.1, pz);
-      const capBot = boxPart(1.4, 0.28, 1.4, b.wall2, px, 0.14, pz);
-      arenaGroup.add(pillar, capTop, capBot);
+      const capTop = makePart(GEO.cyl, b.stone, { rough: 0.85 });
+      capTop.scale.set(0.78, 0.16, 0.78);
+      capTop.position.set(px, 3.02, pz);
+      const capBot = makePart(GEO.cyl, b.wall2, { rough: 0.9 });
+      capBot.scale.set(0.82, 0.14, 0.82);
+      capBot.position.set(px, 0.14, pz);
+      const ring = makePart(GEO.torus, b.accent, { emissive: b.accent, emi: 0.5, rough: 0.4 });
+      ring.scale.set(0.66, 0.66, 0.66);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(px, 2.1, pz);
+      arenaGroup.add(pillar, capTop, capBot, ring);
     });
   }
 
@@ -1137,48 +1260,71 @@ function buildArena(cfg) {
 
 function buildGate(b) {
   const z = -ARENA_HALF + 2.2;
-  const p1 = boxPart(1.5, 5.2, 1.5, b.wall, -3.4, 2.6, z);
-  const p2 = boxPart(1.5, 5.2, 1.5, b.wall, 3.4, 2.6, z);
-  const p1c = boxPart(2.0, 0.36, 2.0, b.stone, -3.4, 5.3, z);
-  const p2c = boxPart(2.0, 0.36, 2.0, b.stone, 3.4, 5.3, z);
+  const p1 = makePart(GEO.cyl, b.wall, { rough: 0.92 });
+  p1.scale.set(0.78, 2.6, 0.78);
+  p1.position.set(-3.4, 2.6, z);
+  const p2 = makePart(GEO.cyl, b.wall, { rough: 0.92 });
+  p2.scale.set(0.78, 2.6, 0.78);
+  p2.position.set(3.4, 2.6, z);
+  const p1c = makePart(GEO.cyl, b.stone, { rough: 0.85 });
+  p1c.scale.set(0.95, 0.2, 0.95);
+  p1c.position.set(-3.4, 5.32, z);
+  const p2c = makePart(GEO.cyl, b.stone, { rough: 0.85 });
+  p2c.scale.set(0.95, 0.2, 0.95);
+  p2c.position.set(3.4, 5.32, z);
   arenaGroup.add(p1, p2, p1c, p2c);
   Game.obstacles.push({ x: -3.4, z, r: 0.95, type: 'gate', hp: 999, mesh: p1 });
   Game.obstacles.push({ x: 3.4, z, r: 0.95, type: 'gate', hp: 999, mesh: p2 });
-  // 아치
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    const ang = Math.PI * t;
-    const ax = Math.cos(ang) * 3.4;
-    const ay = 5.2 + Math.sin(ang) * 1.5;
-    const angBlock = boxPart(1.5, 0.7, 1.4, b.stone, ax, ay, z);
-    angBlock.rotation.z = -Math.cos(ang) * 0.5;
-    arenaGroup.add(angBlock);
-  }
-  const keystone = boxPart(0.9, 0.9, 1.5, b.accent, 0, 6.85, z, { emissive: b.accent, emi: 0.6 });
+  // 아치 (둥근 토러스 아치)
+  const arch = makePart(new THREE.TorusGeometry(3.4, 0.52, 10, 30, Math.PI), b.stone, { rough: 0.86 });
+  arch.position.set(0, 5.2, z);
+  arch.castShadow = true;
+  arenaGroup.add(arch);
+  const keystone = makePart(GEO.sphereHi, b.accent, { emissive: b.accent, emi: 1.1, rough: 0.4 });
+  keystone.scale.set(0.42, 0.42, 0.36);
+  keystone.position.set(0, 6.75, z);
   arenaGroup.add(keystone);
+  arenaGroup.add(makeGlow(b.accent, 3.4, 0.4).translateY(6.75).translateZ(z));
 
-  // 포탈 (웨이브 클리어 시 빛남)
+  // 포탈 (웨이브 클리어 시 빛남) — 원형 빛기둥 + 이중 링
   const portalMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });
-  const portal = new THREE.Mesh(GEO.plane, portalMat);
-  portal.scale.set(5.4, 4.6, 1);
-  portal.position.set(0, 2.6, z + 0.35);
+  const portalGeo = new THREE.CircleGeometry(1, 40);
+  const portal = new THREE.Mesh(portalGeo, portalMat);
+  portal.scale.set(2.5, 2.5, 1);
+  portal.position.set(0, 2.5, z + 0.35);
   arenaGroup.add(portal);
   const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(b.accent), transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.62, 32), ringMat);
-  ring.position.set(0, 2.6, z + 0.4);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.62, 40), ringMat);
+  ring.position.set(0, 2.5, z + 0.4);
   arenaGroup.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.62, 40), ringMat.clone());
+  ring2.position.set(0, 2.5, z + 0.38);
+  arenaGroup.add(ring2);
+  const portalGlow = makeGlow(b.accent, 6.0, 0.35);
+  portalGlow.position.set(0, 2.5, z + 0.3);
+  arenaGroup.add(portalGlow);
   Game.portal = portal;
   Game.portalRing = ring;
+  Game.portalRing2 = ring2;
+  Game.portalGlow = portalGlow;
   addTorch(-4.6, 2.4, z + 0.9, b);
   addTorch(4.6, 2.4, z + 0.9, b);
 }
 
 function addTorch(x, y, z, b) {
-  const pole = boxPart(0.16, 0.9, 0.16, '#4a3324', x, y - 0.55, z);
-  const bowl = boxPart(0.42, 0.2, 0.42, '#6b4a30', x, y - 0.08, z);
-  const flame = boxPart(0.3, 0.42, 0.3, b.torch, x, y + 0.2, z, { emissive: b.torch, emi: 1.6 });
-  arenaGroup.add(pole, bowl, flame);
-  Game.torches.push({ mesh: flame, base: y + 0.2, phase: Math.random() * 6.28 });
+  const pole = makePart(GEO.cyl, '#4a3324', { rough: 0.88 });
+  pole.scale.set(0.085, 0.48, 0.085);
+  pole.position.set(x, y - 0.66, z);
+  const bowl = makePart(GEO.cylTaper, '#6b4a30', { rough: 0.7 });
+  bowl.scale.set(0.26, 0.16, 0.26);
+  bowl.position.set(x, y - 0.2, z);
+  const flame = makePart(GEO.coneHi, b.torch, { emissive: b.torch, emi: 2.2 });
+  flame.scale.set(0.17, 0.34, 0.17);
+  flame.position.set(x, y + 0.16, z);
+  const glow = makeGlow(b.torch, 1.9, 0.6);
+  glow.position.set(x, y + 0.16, z);
+  arenaGroup.add(pole, bowl, flame, glow);
+  Game.torches.push({ mesh: flame, base: y + 0.16, phase: Math.random() * 6.28, glow });
 }
 
 function decorateBiome(b, cfg) {
@@ -1187,9 +1333,16 @@ function decorateBiome(b, cfg) {
     for (let i = 0; i < 14; i++) {
       const sx = (rnd() < 0.5 ? -1 : 1) * (ARENA_HALF - 1.4 - rnd() * 1.2);
       const sz = -13 + rnd() * 26;
-      const trunk = boxPart(0.34, 1.0, 0.34, '#7d4d24', sx, 0.5, sz);
-      const crown = boxPart(1.5, 1.6, 1.5, '#3f9a47', sx, 1.7, sz);
-      const crown2 = boxPart(1.05, 1.0, 1.05, '#4fb355', sx, 2.5, sz);
+      const hh = 0.9 + rnd() * 0.5;
+      const trunk = makePart(GEO.cylTaper, '#7d4d24', { rough: 0.9 });
+      trunk.scale.set(0.2, hh, 0.2);
+      trunk.position.set(sx, hh, sz);
+      const crown = makePart(GEO.coneHi, '#3f9a47', { rough: 0.78 });
+      crown.scale.set(0.78, 1.5, 0.78);
+      crown.position.set(sx, hh * 2 + 0.55, sz);
+      const crown2 = makePart(GEO.coneHi, '#4fb355', { rough: 0.75 });
+      crown2.scale.set(0.56, 1.05, 0.56);
+      crown2.position.set(sx, hh * 2 + 1.35, sz);
       arenaGroup.add(trunk, crown, crown2);
     }
   } else if (cfg.biome === 'cave') {
@@ -1206,7 +1359,10 @@ function decorateBiome(b, cfg) {
     for (let i = 0; i < 10; i++) {
       const sx = (rnd() < 0.5 ? -1 : 1) * (ARENA_HALF - 2 - rnd() * 2);
       const sz = -13 + rnd() * 26;
-      const rock = boxPart(0.8 + rnd(), 0.6 + rnd() * 0.5, 0.8 + rnd(), b.stone, sx, 0.35, sz);
+      const rock = makePart(GEO.ico, b.stone, { rough: 0.95, flat: true });
+      rock.scale.set(0.55 + rnd() * 0.5, 0.4 + rnd() * 0.35, 0.55 + rnd() * 0.5);
+      rock.position.set(sx, 0.3 + rnd() * 0.15, sz);
+      rock.rotation.y = rnd() * 3;
       arenaGroup.add(rock);
     }
   } else if (cfg.biome === 'ruins') {
@@ -1214,8 +1370,10 @@ function decorateBiome(b, cfg) {
       const sx = (rnd() < 0.5 ? -1 : 1) * (ARENA_HALF - 2 - rnd() * 2.5);
       const sz = -13 + rnd() * 26;
       const h = 1.2 + rnd() * 1.6;
-      const broken = boxPart(0.9, h, 0.9, b.stone, sx, h / 2, sz);
-      broken.rotation.y = rnd() * 1.5;
+      const broken = makePart(GEO.cyl, b.stone, { rough: 0.9 });
+      broken.scale.set(0.42, h, 0.42);
+      broken.position.set(sx, h, sz);
+      broken.rotation.z = (rnd() - 0.5) * 0.14;
       arenaGroup.add(broken);
     }
   } else {
@@ -1241,6 +1399,8 @@ function clearArena() {
   Game.hazards = [];
   Game.portal = null;
   Game.portalRing = null;
+  Game.portalRing2 = null;
+  Game.portalGlow = null;
 }
 
 /* ---------- 바닥 장판 ---------- */
@@ -1333,20 +1493,41 @@ function placeObstacles(cfg, b) {
   layout.forEach(ob => {
     const grp = new THREE.Group();
     if (ob.type === 'tree') {
-      grp.add(boxPart(0.34, 0.9, 0.34, '#7d4d24', 0, 0.45, 0));
-      grp.add(boxPart(1.35, 1.15, 1.35, ob.col, 0, 1.42, 0));
-      grp.add(boxPart(0.9, 0.7, 0.9, '#55b05c', 0, 2.2, 0));
+      const trunk = makePart(GEO.cylTaper, '#7d4d24', { rough: 0.9 });
+      trunk.scale.set(0.2, 0.55, 0.2);
+      trunk.position.y = 0.55;
+      const crown = makePart(GEO.coneHi, ob.col, { rough: 0.78 });
+      crown.scale.set(0.82, 1.35, 0.82);
+      crown.position.y = 1.6;
+      const crown2 = makePart(GEO.coneHi, '#55b05c', { rough: 0.75 });
+      crown2.scale.set(0.58, 0.95, 0.58);
+      crown2.position.y = 2.35;
+      grp.add(trunk, crown, crown2);
     } else {
-      const block = boxPart(ob.w, ob.h, ob.d, ob.col, 0, ob.h * 0.5, 0, ob.emissive ? { emissive: ob.emissive, emi: 0.6 } : null);
-      grp.add(block);
       if (ob.type === 'crystal') {
-        const c2 = makePart(GEO.cone, ob.col, { emissive: ob.emissive, emi: 0.9 });
-        c2.scale.set(0.5, 1.1, 0.5);
-        c2.position.set(0, 1.9, 0);
-        grp.add(c2);
+        const base = makePart(GEO.ico, ob.col, { rough: 0.35, emissive: ob.emissive, emi: 0.9, opacity: 0.92 });
+        base.scale.set(ob.w * 0.5, ob.h * 0.5, ob.d * 0.5);
+        base.position.y = ob.h * 0.5;
+        const c2 = makePart(GEO.coneHi, ob.col, { emissive: ob.emissive, emi: 1.4, rough: 0.25 });
+        c2.scale.set(0.42, 1.15, 0.42);
+        c2.position.y = ob.h + 0.45;
+        const c3 = makePart(GEO.coneHi, ob.col, { emissive: ob.emissive, emi: 1.2, rough: 0.25 });
+        c3.scale.set(0.24, 0.7, 0.24);
+        c3.position.set(0.32, ob.h * 0.7, 0.1);
+        c3.rotation.z = -0.3;
+        grp.add(base, c2, c3);
+        const g2 = makeGlow(ob.emissive || ob.col, ob.w * 2.6, 0.45);
+        g2.position.y = ob.h + 0.3;
+        grp.add(g2);
       } else {
-        const top = boxPart(ob.w * 0.7, 0.35, ob.d * 0.7, '#7c8794', 0, ob.h + 0.15, 0);
-        grp.add(top);
+        const block = makePart(GEO.ico, ob.col, { rough: 0.95, flat: true });
+        block.scale.set(ob.w * 0.55, ob.h * 0.58, ob.d * 0.55);
+        block.position.y = ob.h * 0.5;
+        block.rotation.y = 0.5;
+        const top = makePart(GEO.ico, '#7c8794', { rough: 0.95, flat: true });
+        top.scale.set(ob.w * 0.34, ob.h * 0.22, ob.d * 0.34);
+        top.position.set(0.16, ob.h * 0.92, -0.1);
+        grp.add(block, top);
       }
     }
     grp.position.set(ob.x, 0, ob.z);
@@ -1363,115 +1544,334 @@ function collidesWithObstacle(nx, nz, radius) {
   return null;
 }
 
+/* ---------- 매튜 얼굴 텍스처 (matthew-face.jpg → 둥근 머리 앞면) ---------- */
+const FACE_TEX = { tex: null, ready: false, img: null };
+
+function buildFaceTexture(img) {
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const x = c.getContext('2d');
+  if (!x) return null;
+  x.drawImage(img, 0, 0, S, S);
+  // 얼굴 타원만 남기고 가장자리를 부드럽게 투명하게 — 3D 머리 피부색과 자연스럽게 이어지도록
+  const cx = S * 0.5, cy = S * 0.52;
+  x.globalCompositeOperation = 'destination-in';
+  x.save();
+  x.translate(cx, cy);
+  x.scale(1, 1.16);
+  x.translate(-cx, -cy);
+  const grd = x.createRadialGradient(cx, cy, S * 0.13, cx, cy, S * 0.47);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.70, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.90, 'rgba(255,255,255,.55)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = grd;
+  x.fillRect(0, 0, S, S);
+  x.restore();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function loadFaceTexture() {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const tex = buildFaceTexture(img);
+      if (!tex) return;
+      FACE_TEX.tex = tex;
+      FACE_TEX.img = img;
+      FACE_TEX.ready = true;
+      refreshHeroFace();
+    } catch (e) { console.warn('[face] 텍스처 준비 실패', e); }
+  };
+  img.onerror = () => { console.warn('[face] matthew-face.jpg 를 불러오지 못했습니다'); };
+  img.src = 'matthew-face.jpg';
+}
+
+/* 영웅 메쉬가 이미 있으면 얼굴 패널만 갈아 끼운다 */
+function refreshHeroFace() {
+  if (!FACE_TEX.ready) return;
+  const heroes = [];
+  if (Game.playerMesh) heroes.push(Game.playerMesh);
+  if (typeof refreshMonsterModels === 'function') refreshMonsterModels();
+  heroes.forEach(h => {
+    const holder = h && h.userData && h.userData.headHolder;
+    if (!holder || holder.userData.faceApplied) return;
+    const patch = makeFacePatch();
+    if (patch) { holder.add(patch); holder.userData.faceApplied = true; }
+  });
+}
+
+function makeFacePatch() {
+  if (!FACE_TEX.ready) return null;
+  const geo = new THREE.SphereGeometry(1, 30, 24, Math.PI * 0.5 - 0.60, 1.20, Math.PI * 0.19, Math.PI * 0.60);
+  const mat = new THREE.MeshStandardMaterial({
+    map: FACE_TEX.tex,
+    transparent: true,
+    roughness: 0.74,
+    metalness: 0.0,
+    emissive: new THREE.Color('#ffffff'),
+    emissiveMap: FACE_TEX.tex,
+    emissiveIntensity: 0.16,
+    side: THREE.FrontSide
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(0.240, 0.254, 0.231);
+  m.castShadow = false;
+  m.receiveShadow = false;
+  return m;
+}
+
+/* ---------- 매튜 머리 (실제 얼굴 + 갈색 앞머리) ---------- */
+function makeMatthewHead() {
+  const g = new THREE.Group();
+  const SKIN = '#f0c19b';
+  const HAIR = '#8a5730';
+  const HAIR_HI = '#b07b46';
+
+  const neck = makePart(GEO.cyl, SKIN, { rough: 0.72 });
+  neck.scale.set(0.105, 0.13, 0.105);
+  neck.position.y = -0.245;
+  g.add(neck);
+
+  const head = makePart(GEO.sphereHi, SKIN, { rough: 0.62 });
+  head.scale.set(0.235, 0.251, 0.225);
+  g.add(head);
+
+  [-1, 1].forEach(sx => {
+    const ear = makePart(GEO.sphereHi, SKIN, { rough: 0.7 });
+    ear.scale.set(0.042, 0.068, 0.038);
+    ear.position.set(sx * 0.229, -0.012, 0.012);
+    g.add(ear);
+  });
+
+  const patch = makeFacePatch();
+  if (patch) g.add(patch);
+
+  // 헤어 캡 (정수리·뒷머리)
+  const cap = makePart(new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), HAIR, { rough: 0.82 });
+  cap.scale.set(0.250, 0.264, 0.242);
+  cap.position.y = 0.012;
+  g.add(cap);
+
+  // 앞머리 갈래 (한쪽으로 흐르는 밝은 갈색)
+  const locks = [
+    { x: -0.145, y: 0.105, z: 0.135, r: 0.062, h: 0.19, tz: 0.30, hi: false },
+    { x: -0.075, y: 0.128, z: 0.175, r: 0.066, h: 0.22, tz: 0.16, hi: true },
+    { x: -0.005, y: 0.132, z: 0.190, r: 0.062, h: 0.20, tz: -0.04, hi: false },
+    { x: 0.065, y: 0.124, z: 0.178, r: 0.058, h: 0.17, tz: -0.22, hi: true },
+    { x: 0.130, y: 0.100, z: 0.140, r: 0.052, h: 0.15, tz: -0.36, hi: false }
+  ];
+  locks.forEach(l => {
+    const lock = makePart(GEO.cone, l.hi ? HAIR_HI : HAIR, { rough: 0.8 });
+    lock.scale.set(l.r, l.h, l.r * 0.72);
+    lock.position.set(l.x, l.y, l.z);
+    lock.rotation.set(Math.PI * 0.93, 0, l.tz);
+    g.add(lock);
+  });
+  // 옆머리
+  [-1, 1].forEach(sx => {
+    const side = makePart(GEO.cone, HAIR, { rough: 0.82 });
+    side.scale.set(0.055, 0.16, 0.05);
+    side.position.set(sx * 0.198, 0.075, 0.03);
+    side.rotation.set(Math.PI * 0.98, 0, sx * 0.18);
+    g.add(side);
+  });
+
+  // 정수리 하이라이트
+  const shine = makePart(GEO.sphere, HAIR_HI, { rough: 0.5 });
+  shine.scale.set(0.09, 0.035, 0.07);
+  shine.position.set(-0.06, 0.232, 0.06);
+  shine.rotation.x = -0.3;
+  g.add(shine);
+
+  g.userData.faceApplied = !!(patch);
+  return g;
+}
+
 /* ---------- 영웅 아처 ---------- */
 function makeArcherMesh(starterColor, weaponId) {
   const g = new THREE.Group();
   const rig = {};
+  const SKIN = '#f0c19b';
+  const CLOTH = '#3f9a5c';
+  const CLOTH_D = '#2a6b42';
+  const LEATHER = '#8a5a2e';
+  const STEEL = '#9fb0c4';
 
-  const legMat = '#355173';
+  // 다리
   ['L', 'R'].forEach((side, i) => {
     const hip = new THREE.Group();
-    hip.position.set(i === 0 ? -0.14 : 0.14, 0.5, 0);
-    const leg = boxPart(0.2, 0.42, 0.22, legMat, 0, -0.21, 0);
-    const boot = boxPart(0.24, 0.14, 0.32, '#243449', 0, -0.44, 0.04);
-    hip.add(leg, boot);
+    hip.position.set(i === 0 ? -0.125 : 0.125, 0.56, 0);
+    const thigh = makePart(GEO.capsule, '#3d5c80', { rough: 0.72 });
+    thigh.scale.set(0.36, 0.22, 0.36);
+    thigh.position.y = -0.20;
+    const boot = makePart(GEO.capsule, '#26374d', { rough: 0.62 });
+    boot.scale.set(0.42, 0.15, 0.62);
+    boot.position.set(0, -0.44, 0.035);
+    hip.add(thigh, boot);
     g.add(hip);
     rig['leg' + side] = hip;
   });
 
-  const torso = boxPart(0.54, 0.5, 0.34, '#3f9a5c', 0, 0.76, 0);
-  const belt = boxPart(0.56, 0.1, 0.36, '#96562a', 0, 0.53, 0);
-  const chest = boxPart(0.36, 0.24, 0.06, '#7be0b0', 0, 0.86, 0.18, { emissive: '#2f8a4b', emi: 0.35 });
-  g.add(torso, belt, chest);
+  // 몸통 (둥근 캡슐 + 배 흉갑)
+  const torso = makePart(GEO.capsule, CLOTH, { rough: 0.66 });
+  torso.scale.set(0.52, 0.28, 0.46);
+  torso.position.y = 0.82;
+  g.add(torso);
+  const torsoLow = makePart(GEO.sphereHi, CLOTH_D, { rough: 0.7 });
+  torsoLow.scale.set(0.255, 0.14, 0.225);
+  torsoLow.position.y = 0.60;
+  g.add(torsoLow);
 
-  const cape = boxPart(0.6, 0.62, 0.08, starterColor || '#2d7a42', 0, 0.72, -0.22);
+  const belt = makePart(GEO.cyl, LEATHER, { rough: 0.55 });
+  belt.scale.set(0.265, 0.055, 0.235);
+  belt.position.y = 0.615;
+  g.add(belt);
+  const buckle = makePart(GEO.box, '#ffd166', { rough: 0.3, metal: 0.6, emissive: '#ffb03a', emi: 0.45 });
+  buckle.scale.set(0.075, 0.055, 0.03);
+  buckle.position.set(0, 0.615, 0.235);
+  g.add(buckle);
+
+  // 가슴 엠블럼
+  const chest = makePart(GEO.sphereHi, '#8df0c0', { rough: 0.35, emissive: '#2f8a4b', emi: 0.6 });
+  chest.scale.set(0.105, 0.105, 0.045);
+  chest.position.set(0, 0.91, 0.205);
+  g.add(chest);
+
+  // 망토 (휘어진 곡면)
+  const capeGeo = new THREE.CylinderGeometry(0.30, 0.46, 0.78, 16, 2, true, Math.PI * 0.62, Math.PI * 0.76);
+  const capeMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(starterColor || '#2d7a42'),
+    roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide
+  });
+  const cape = new THREE.Mesh(capeGeo, capeMat);
+  cape.position.set(0, 0.80, -0.03);
+  cape.castShadow = true;
   g.add(cape);
   rig.cape = cape;
 
   // 어깨 갑옷
-  const padL = boxPart(0.22, 0.18, 0.34, '#5c6b7d', -0.36, 0.94, 0);
-  const padR = boxPart(0.22, 0.18, 0.34, '#5c6b7d', 0.36, 0.94, 0);
-  g.add(padL, padR);
+  [-1, 1].forEach(sx => {
+    const pad = makePart(GEO.sphereHi, STEEL, { rough: 0.4, metal: 0.45 });
+    pad.scale.set(0.135, 0.10, 0.135);
+    pad.position.set(sx * 0.30, 1.02, 0);
+    g.add(pad);
+    const trim = makePart(GEO.torus, '#ffd166', { rough: 0.35, metal: 0.6, emissive: '#ffb03a', emi: 0.35 });
+    trim.scale.set(0.10, 0.10, 0.10);
+    trim.rotation.x = Math.PI / 2;
+    trim.position.set(sx * 0.30, 1.06, 0);
+    g.add(trim);
+  });
 
-  // 머리 + 후드
-  const head = boxPart(0.4, 0.4, 0.4, '#f2c9a0', 0, 1.2, 0);
-  const hood = boxPart(0.5, 0.34, 0.5, '#3f8f55', 0, 1.42, -0.02);
-  const hoodBack = boxPart(0.5, 0.3, 0.2, '#2f7043', 0, 1.3, -0.2);
-  g.add(head, hood, hoodBack);
-  const eyeL = boxPart(0.07, 0.09, 0.04, '#6be3f0', -0.1, 1.21, 0.21, { emissive: '#6be3f0', emi: 1.2 });
-  const eyeR = boxPart(0.07, 0.09, 0.04, '#6be3f0', 0.1, 1.21, 0.21, { emissive: '#6be3f0', emi: 1.2 });
-  g.add(eyeL, eyeR);
+  // 머리 (실제 매튜 얼굴)
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.36, 0);
+  headGroup.add(makeMatthewHead());
+  g.add(headGroup);
+  rig.head = headGroup;
+  g.userData.headHolder = headGroup;
 
   // 화살통
-  const quiver = boxPart(0.18, 0.44, 0.18, '#8f5929', -0.22, 0.86, -0.22);
-  quiver.rotation.z = 0.3;
+  const quiver = makePart(GEO.cyl, LEATHER, { rough: 0.7 });
+  quiver.scale.set(0.115, 0.26, 0.115);
+  quiver.position.set(-0.20, 0.88, -0.16);
+  quiver.rotation.z = 0.28;
   g.add(quiver);
   for (let i = 0; i < 3; i++) {
-    const arrow = boxPart(0.04, 0.3, 0.04, '#ffd166', -0.28 + i * 0.05, 1.1, -0.26);
-    arrow.rotation.z = 0.3;
+    const arrow = makePart(GEO.cyl, '#ffd166', { rough: 0.5, emissive: '#ffb03a', emi: 0.25 });
+    arrow.scale.set(0.022, 0.16, 0.022);
+    arrow.position.set(-0.235 + i * 0.045, 1.15 + (i % 2) * 0.02, -0.185);
+    arrow.rotation.z = 0.28;
     g.add(arrow);
   }
 
   // 왼팔
   const armL = new THREE.Group();
-  armL.position.set(-0.34, 0.9, 0);
-  armL.add(boxPart(0.15, 0.4, 0.16, '#f2c9a0', 0, -0.2, 0.03));
+  armL.position.set(-0.31, 0.98, 0);
+  const upL = makePart(GEO.capsule, CLOTH, { rough: 0.66 });
+  upL.scale.set(0.28, 0.13, 0.28);
+  upL.position.set(0, -0.13, 0.01);
+  const handL = makePart(GEO.sphereHi, SKIN, { rough: 0.65 });
+  handL.scale.set(0.062, 0.070, 0.062);
+  handL.position.set(0, -0.27, 0.03);
+  armL.add(upL, handL);
   g.add(armL);
   rig.armL = armL;
 
   // 오른팔 + 무기
   const armR = new THREE.Group();
-  armR.position.set(0.34, 0.9, 0.02);
-  armR.add(boxPart(0.15, 0.4, 0.16, '#f2c9a0', 0, -0.16, 0.08));
+  armR.position.set(0.31, 0.98, 0.02);
+  const upR = makePart(GEO.capsule, CLOTH, { rough: 0.66 });
+  upR.scale.set(0.28, 0.13, 0.28);
+  upR.position.set(0, -0.12, 0.02);
+  const handR = makePart(GEO.sphereHi, SKIN, { rough: 0.65 });
+  handR.scale.set(0.062, 0.070, 0.062);
+  handR.position.set(0, -0.25, 0.06);
+  armR.add(upR, handR);
   g.add(armR);
   rig.armR = armR;
 
   const weapon = GEAR_ITEMS.find(x => x.id === weaponId) || GEAR_ITEMS[0];
   const bow = new THREE.Group();
-  bow.position.set(0.06, -0.16, 0.3);
+  bow.position.set(0.02, -0.20, 0.24);
   if (weaponId === 'bow_star') {
-    // 대포
-    const barrel = makePart(GEO.cyl, weapon.color, { rough: 0.4, metal: 0.4, emissive: weapon.color, emi: 0.25 });
-    barrel.scale.set(0.17, 0.85, 0.17);
+    const barrel = makePart(GEO.cyl, weapon.color, { rough: 0.32, metal: 0.55, emissive: weapon.color, emi: 0.35 });
+    barrel.scale.set(0.085, 0.42, 0.085);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0, 0.2);
+    barrel.position.set(0, 0, 0.18);
     bow.add(barrel);
-    const ring = makePart(GEO.torus, '#ffe9b0', { emissive: '#ffd166', emi: 0.9 });
-    ring.scale.setScalar(0.19);
-    ring.position.set(0, 0, 0.55);
+    const ring = makePart(GEO.torus, '#ffe9b0', { emissive: '#ffd166', emi: 1.1 });
+    ring.scale.setScalar(0.105);
+    ring.position.set(0, 0, 0.44);
     bow.add(ring);
+    bow.add(makeGlow('#ffd166', 0.5, 0.5));
   } else {
     const isLong = weaponId === 'bow_flame' || weaponId === 'bow_royal';
-    const bowMesh = makePart(GEO.torus, weapon.color, { rough: 0.35, metal: 0.25, emissive: weapon.color, emi: 0.35 });
-    bowMesh.scale.set(isLong ? 0.5 : 0.42, isLong ? 0.72 : 0.62, 0.34);
-    bowMesh.rotation.y = Math.PI / 2;
-    bowMesh.position.set(0, 0, 0.16);
+    const arc = Math.PI * 1.08;
+    const bowGeo = new THREE.TorusGeometry(isLong ? 0.34 : 0.29, 0.028, 8, 26, arc);
+    const bowMesh = makePart(bowGeo, weapon.color, { rough: 0.3, metal: 0.35, emissive: weapon.color, emi: 0.45 });
+    bowMesh.rotation.z = Math.PI / 2 + (Math.PI - arc) / 2;
+    bowMesh.position.set(0, 0, 0.14);
     bow.add(bowMesh);
-    const string = boxPart(0.015, isLong ? 1.2 : 1.0, 0.015, '#e8f6ff', 0, 0, 0.02);
-    string.position.set(0, 0, 0.02);
+    const string = makePart(GEO.box, '#eaf7ff', { rough: 0.4 });
+    string.scale.set(0.012, isLong ? 0.62 : 0.52, 0.012);
+    string.position.set(0, 0, 0.055);
     bow.add(string);
     rig.string = string;
     if (weaponId === 'bow_royal') {
-      const gem = boxPart(0.12, 0.12, 0.12, '#b784ff', 0, 0.02, 0.1, { emissive: '#b784ff', emi: 1.6 });
+      const gem = makePart(GEO.sphereHi, '#b784ff', { emissive: '#b784ff', emi: 1.8 });
+      gem.scale.setScalar(0.055);
+      gem.position.set(0, 0, 0.10);
       bow.add(gem);
+      bow.add(makeGlow('#b784ff', 0.34, 0.45));
     }
     if (weaponId === 'bow_crystal') {
-      const gem = boxPart(0.1, 0.1, 0.1, '#6be3f0', 0, 0.02, 0.08, { emissive: '#6be3f0', emi: 1.4 });
+      const gem = makePart(GEO.sphereHi, '#6be3f0', { emissive: '#6be3f0', emi: 1.6 });
+      gem.scale.setScalar(0.05);
+      gem.position.set(0, 0, 0.09);
       bow.add(gem);
+      bow.add(makeGlow('#6be3f0', 0.3, 0.4));
     }
   }
   armR.add(bow);
   rig.bow = bow;
 
   // 그림자
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 22), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
+  shadow.userData.sharedGeo = true;
   g.add(shadow);
 
-  // 영웅을 비추는 따뜻한 불빛 (어두운 바닥에서도 잘 보이게)
-  const heroLight = new THREE.PointLight('#ffe6b8', 0.85, 7.5, 2);
-  heroLight.position.set(0, 1.5, 0.4);
+  // 영웅을 비추는 따뜻한 불빛
+  const heroLight = new THREE.PointLight('#ffe6b8', 1.0, 7.5, 2);
+  heroLight.position.set(0, 1.6, 0.5);
   g.add(heroLight);
 
   g.userData.rig = rig;
@@ -1480,159 +1880,484 @@ function makeArcherMesh(starterColor, weaponId) {
 
 /* ---------- 몬스터 ---------- */
 const MONSTERS = [
-  { kind: 'skeleton', label: '해골 병사',  color: '#e5dfcb', trim: '#9a9483', spd: 2.5, hpMul: 0.95, atkMul: 1.0,  scale: 1.0 },
-  { kind: 'slime',    label: '슬라임',     color: '#5fd07a', trim: '#2f8a4b', spd: 2.1, hpMul: 1.2,  atkMul: 1.0,  scale: 1.05 },
+  { kind: 'skeleton', label: '갑옷 병사',  color: '#d9e2ec', trim: '#7f8794', spd: 2.5, hpMul: 0.95, atkMul: 1.0,  scale: 1.0 },
+  { kind: 'slime',    label: '물방울 정령', color: '#5ac8ff', trim: '#2f8a4b', spd: 2.1, hpMul: 1.2,  atkMul: 1.0,  scale: 1.05 },
   { kind: 'imp',      label: '화염 정령',  color: '#ff8a4c', trim: '#ffd166', spd: 2.9, hpMul: 0.9,  atkMul: 1.15, scale: 0.95 },
   { kind: 'golem',    label: '가시 골렘',  color: '#8f9aa6', trim: '#cbd5e1', spd: 1.7, hpMul: 1.9,  atkMul: 1.2,  scale: 1.18 },
   { kind: 'mage',     label: '그림자 마법사', color: '#7b6bd6', trim: '#c9b6ff', spd: 2.3, hpMul: 1.0, atkMul: 1.3, scale: 1.0 },
-  { kind: 'bat',      label: '동굴 박쥐',  color: '#6b5b8f', trim: '#b8a7e0', spd: 3.4, hpMul: 0.72, atkMul: 1.0,  scale: 0.85 }
+  { kind: 'bat',      label: '동굴 망령',  color: '#8a79c9', trim: '#c9b8ff', spd: 3.4, hpMul: 0.72, atkMul: 1.0,  scale: 0.85 }
 ];
 
+/* =========================================================================
+   GLB 모델 (CC0 · placebound-figures) — 몬스터/보스 비주얼
+   로딩 실패·지연 시에는 절차적 3D 메쉬를 그대로 쓴다(게임은 멈추지 않음).
+   ========================================================================= */
+const MODEL_SPECS = {
+  skeleton: { file: 'models/knight.glb',    h: 1.62, skin: '#e6dcc6', metal: '#c3cfdd', eye: '#ffb347' },
+  slime:    { file: 'models/water.glb',     h: 1.22, skin: '#bfe8ff', metal: '#9fd0e6', eye: '#7ff0ff' },
+  imp:      { file: 'models/fire.glb',      h: 1.46, skin: '#ffb27a', metal: '#ffd166', eye: '#fff3b0' },
+  golem:    { file: 'models/golem.glb',     h: 2.00, skin: '#cbd5e1', metal: '#8f9aa6', eye: '#ff9f1c' },
+  mage:     { file: 'models/sorceress.glb', h: 1.70, skin: '#8a6ad0', metal: '#c9b6ff', eye: '#59d8ff' },
+  bat:      { file: 'models/banshee.glb',   h: 1.46, skin: '#cdb8ff', metal: '#b8a7e0', eye: '#ff5c5c' }
+};
+const BOSS_SPEC = { file: 'models/dragon.glb', h: 1.75, skin: '#ff9a9a', metal: '#ffd166', eye: '#ff5c5c' };
+
+const GLB = { protos: Object.create(null), loader: null, loading: false, ready: false, failed: Object.create(null) };
+
+function tintModel(root, colorHex, trimHex, isBoss) {
+  const col = new THREE.Color(colorHex);
+  const trim = new THREE.Color(trimHex || colorHex);
+  const cloth = col.clone().lerp(trim, 0.5).multiplyScalar(0.92);
+  const skin = col.clone().lerp(new THREE.Color('#ffffff'), 0.35);
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => {
+      const name = (m.name || '').toLowerCase();
+      if (name.indexOf('cloth') >= 0) m.color.copy(cloth);
+      else if (name.indexOf('skin') >= 0) m.color.copy(skin);
+      else if (name.indexOf('metal') >= 0) { m.color.set(isBoss ? '#d8a04a' : '#c2ceda'); m.metalness = 0.65; m.roughness = 0.34; }
+      else if (name.indexOf('trim') >= 0) m.color.copy(trim);
+      else if (name.indexOf('eye') >= 0) {
+        m.color.set('#fff6d0');
+        if (m.emissive) m.emissive.set(isBoss ? '#ff5c5c' : '#ffd166');
+        m.emissiveIntensity = 2.2;
+      } else m.color.copy(col);
+      m.side = THREE.DoubleSide;
+      m.envMapIntensity = 0.9;
+      m.needsUpdate = true;
+    });
+  });
+}
+
+function prepareProto(key, scene) {
+  const spec = key === 'boss' ? BOSS_SPEC : MODEL_SPECS[key];
+  if (!spec) return;
+  const root = scene;
+  root.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+      o.userData.sharedGeo = true;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(root);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const k = spec.h / Math.max(0.001, size.y);
+  root.scale.multiplyScalar(k);
+  box.setFromObject(root);
+  const c = new THREE.Vector3();
+  box.getCenter(c);
+  root.position.set(-c.x, -box.min.y, -c.z);
+  const holder = new THREE.Group();
+  holder.add(root);
+  GLB.protos[key] = { holder, height: spec.h };
+}
+
+function loadModelFile(key) {
+  return new Promise(resolve => {
+    if (!GLB.loader) return resolve(false);
+    const spec = key === 'boss' ? BOSS_SPEC : MODEL_SPECS[key];
+    if (!spec || GLB.protos[key]) return resolve(true);
+    let done = false;
+    const finish = ok => {
+      if (done) return;
+      done = true;
+      if (!ok) GLB.failed[key] = true;
+      resolve(ok);
+    };
+    // 너무 오래 걸리면 기다리지 않고 절차적 메쉬를 유지한다
+    const timer = setTimeout(() => finish(false), 12000);
+    try {
+      GLB.loader.load(spec.file,
+        gltf => {
+          clearTimeout(timer);
+          try {
+            prepareProto(key, gltf.scene);
+            finish(true);
+            refreshMonsterModels();
+          } catch (e) {
+            console.warn('[glb] 준비 실패', spec.file, e);
+            finish(false);
+          }
+        },
+        undefined,
+        err => {
+          clearTimeout(timer);
+          console.warn('[glb] 불러오기 실패', spec.file, err && err.message);
+          finish(false);
+        }
+      );
+    } catch (e) {
+      clearTimeout(timer);
+      finish(false);
+    }
+  });
+}
+
+async function initMonsterModels() {
+  if (GLB.ready || GLB.loading) return;
+  GLB.loading = true;
+  try {
+    const gltfMod = await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js');
+    if (!gltfMod || !gltfMod.GLTFLoader) throw new Error('GLTFLoader 없음');
+    const loader = new gltfMod.GLTFLoader();
+    try {
+      const meshoptMod = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js');
+      const decoder = meshoptMod && (meshoptMod.MeshoptDecoder || meshoptMod.default);
+      if (decoder) loader.setMeshoptDecoder(decoder);
+    } catch (e) {
+      console.warn('[glb] meshopt 디코더를 못 불러왔습니다 — 절차적 메쉬를 유지합니다');
+      throw e;
+    }
+    GLB.loader = loader;
+    await loadModelFile('boss');
+    for (const key of Object.keys(MODEL_SPECS)) await loadModelFile(key);
+    GLB.ready = true;
+    refreshMonsterModels();
+  } catch (e) {
+    console.warn('[glb] 모델 없이 진행합니다', e && e.message);
+  }
+  GLB.loading = false;
+}
+
+/* 몬스터 그룹에 GLB 인스턴스를 붙인다. 실패하면 false (절차적 메쉬 유지) */
+function applyGlbMonster(group, procBody, kind, color, trim, isBoss, scale) {
+  const key = isBoss ? 'boss' : kind;
+  const proto = GLB.protos[key];
+  if (!proto) return false;
+  if (group.userData.glbKey === key) return true;
+  try {
+    if (group.userData.glbInstance) {
+      group.remove(group.userData.glbInstance);
+      disposeGroup(group.userData.glbInstance);
+      group.userData.glbInstance = null;
+    }
+    const inst = proto.holder.clone(true);
+    inst.traverse(o => {
+      if (o.isMesh) {
+        o.userData.sharedGeo = true;
+        o.material = Array.isArray(o.material)
+          ? o.material.map(m => m.clone())
+          : (o.material ? o.material.clone() : o.material);
+      }
+    });
+    tintModel(inst, color, trim, isBoss);
+    inst.scale.setScalar(scale || 1);
+    inst.name = 'glbModel';
+    group.add(inst);
+    group.userData.glbInstance = inst;
+    group.userData.glbKey = key;
+    group.userData.modelTop = proto.height * (scale || 1);
+    if (procBody) procBody.visible = false;
+    if (isBoss) {
+      const crown = group.getObjectByName('bossCrown');
+      if (crown) crown.position.y = group.userData.modelTop + 0.1;
+      const aura = group.getObjectByName('bossAura');
+      if (aura) aura.scale.setScalar(Math.max(0.9, group.userData.modelTop / 3.6));
+    }
+    return true;
+  } catch (e) {
+    console.warn('[glb] 적용 실패', kind, e && e.message);
+    return false;
+  }
+}
+
+function refreshMonsterModels() {
+  const list = (typeof Game !== 'undefined' && Game.enemies) ? Game.enemies : [];
+  list.forEach(en => {
+    if (!en || !en.mesh || en.mesh.userData.glbKey) return;
+    const arch = MOB_BY_KIND[en.kind] || MONSTERS[0];
+    const color = en.isBoss ? '#e63946' : (en.isElite ? '#ffcf5c' : arch.color);
+    const procBody = en.mesh.getObjectByName('procBody');
+    applyGlbMonster(en.mesh, procBody, en.kind, color, arch.trim, en.isBoss, en.scale);
+  });
+}
+
+/* ---------- 몬스터 ---------- */
 function makeMonsterMesh(kind, color, trim, scale = 1, isBoss = false) {
   const g = new THREE.Group();
   const rig = {};
   const s = scale;
+  const body = new THREE.Group();
+  body.name = 'procBody';
+  g.add(body);
 
   if (kind === 'skeleton') {
-    const body = boxPart(0.5 * s, 0.62 * s, 0.34 * s, color, 0, 0.75 * s, 0);
-    g.add(body);
-    for (let i = 0; i < 3; i++) g.add(boxPart(0.46 * s, 0.06 * s, 0.36 * s, trim, 0, (0.6 + i * 0.16) * s, 0));
-    const skull = boxPart(0.44 * s, 0.42 * s, 0.4 * s, '#f4efdf', 0, 1.16 * s, 0);
-    g.add(skull);
-    g.add(boxPart(0.11 * s, 0.12 * s, 0.05 * s, '#241c14', -0.1 * s, 1.2 * s, 0.21 * s));
-    g.add(boxPart(0.11 * s, 0.12 * s, 0.05 * s, '#241c14', 0.1 * s, 1.2 * s, 0.21 * s));
-    g.add(boxPart(0.2 * s, 0.05 * s, 0.05 * s, '#241c14', 0, 1.02 * s, 0.21 * s));
+    // 갑옷 병사 — 둥근 두개골 + 캡슐 팔다리 + 고리 갈비뼈
+    const ribMat = { rough: 0.75 };
+    const skull = makePart(GEO.sphereHi, color, ribMat);
+    skull.scale.set(0.24 * s, 0.26 * s, 0.23 * s);
+    skull.position.y = 1.2 * s;
+    body.add(skull);
+    const jaw = makePart(GEO.sphere, trim, ribMat);
+    jaw.scale.set(0.16 * s, 0.10 * s, 0.14 * s);
+    jaw.position.set(0, 1.04 * s, 0.05 * s);
+    body.add(jaw);
+    [-1, 1].forEach(sx => {
+      const eye = makePart(GEO.sphere, '#241c14', { rough: 0.4 });
+      eye.scale.set(0.052 * s, 0.06 * s, 0.03 * s);
+      eye.position.set(sx * 0.085 * s, 1.235 * s, 0.205 * s);
+      body.add(eye);
+    });
+    const spine = makePart(GEO.capsule, color, ribMat);
+    spine.scale.set(0.17 * s, 0.30 * s, 0.17 * s);
+    spine.position.y = 0.86 * s;
+    body.add(spine);
+    for (let i = 0; i < 3; i++) {
+      const rib = makePart(GEO.torus, trim, { rough: 0.6, metal: 0.25 });
+      rib.scale.set(0.27 * s, 0.2 * s, 0.2 * s);
+      rib.rotation.y = Math.PI / 2;
+      rib.position.set(0, (0.68 + i * 0.13) * s, 0);
+      body.add(rib);
+    }
     ['L', 'R'].forEach((side, i) => {
       const hip = new THREE.Group();
-      hip.position.set((i === 0 ? -0.15 : 0.15) * s, 0.46 * s, 0);
-      hip.add(boxPart(0.13 * s, 0.44 * s, 0.14 * s, '#e8e2d0', 0, -0.22 * s, 0));
-      g.add(hip);
+      hip.position.set((i === 0 ? -0.16 : 0.16) * s, 0.52 * s, 0);
+      const leg = makePart(GEO.capsule, color, ribMat);
+      leg.scale.set(0.20 * s, 0.20 * s, 0.20 * s);
+      leg.position.y = -0.22 * s;
+      hip.add(leg);
+      body.add(hip);
       rig['leg' + side] = hip;
     });
-    // 낡은 검
-    const arm = boxPart(0.12 * s, 0.4 * s, 0.12 * s, '#e8e2d0', 0.32 * s, 0.85 * s, 0.1 * s);
-    const blade = boxPart(0.07 * s, 0.6 * s, 0.07 * s, '#cdd6e0', 0.36 * s, 1.1 * s, 0.16 * s, { metal: 0.6, rough: 0.3 });
-    g.add(arm, blade);
+    const arm = makePart(GEO.capsule, color, ribMat);
+    arm.scale.set(0.17 * s, 0.20 * s, 0.17 * s);
+    arm.position.set(0.33 * s, 0.85 * s, 0.06 * s);
+    arm.rotation.z = -0.2;
+    body.add(arm);
+    const hilt = makePart(GEO.cyl, '#8a5a2e', { rough: 0.6 });
+    hilt.scale.set(0.05 * s, 0.14 * s, 0.05 * s);
+    hilt.position.set(0.38 * s, 0.62 * s, 0.12 * s);
+    body.add(hilt);
+    const blade = makePart(GEO.cone, '#dfe7f2', { rough: 0.22, metal: 0.75 });
+    blade.scale.set(0.09 * s, 0.62 * s, 0.05 * s);
+    blade.rotation.x = Math.PI;
+    blade.position.set(0.38 * s, 1.02 * s, 0.12 * s);
+    body.add(blade);
     rig.anim = 'walk';
   } else if (kind === 'slime') {
-    const body = boxPart(0.9 * s, 0.72 * s, 0.9 * s, color, 0, 0.42 * s, 0, { opacity: 0.92, rough: 0.35 });
-    g.add(body);
-    rig.body = body;
-    rig.bodyBase = { x: 0.9 * s, y: 0.72 * s, z: 0.9 * s };
-    const eyeL = boxPart(0.16 * s, 0.16 * s, 0.06 * s, '#ffffff', -0.2 * s, 0.56 * s, 0.45 * s, { emissive: '#ffffff', emi: 0.35 });
-    const eyeR = boxPart(0.16 * s, 0.16 * s, 0.06 * s, '#ffffff', 0.2 * s, 0.56 * s, 0.45 * s, { emissive: '#ffffff', emi: 0.35 });
-    const pupilL = boxPart(0.07 * s, 0.09 * s, 0.03 * s, '#12241a', -0.2 * s, 0.55 * s, 0.49 * s);
-    const pupilR = boxPart(0.07 * s, 0.09 * s, 0.03 * s, '#12241a', 0.2 * s, 0.55 * s, 0.49 * s);
-    g.add(eyeL, eyeR, pupilL, pupilR);
-    for (let i = 0; i < 3; i++) {
-      const drip = boxPart(0.18 * s, 0.3 * s, 0.18 * s, trim, (i - 1) * 0.28 * s, 0.12 * s, 0, { opacity: 0.9 });
-      g.add(drip);
-    }
+    const blob = makePart(GEO.sphereHi, color, { opacity: 0.94, rough: 0.24 });
+    blob.scale.set(0.5 * s, 0.40 * s, 0.5 * s);
+    blob.position.y = 0.40 * s;
+    body.add(blob);
+    rig.body = blob;
+    rig.bodyBase = { x: 0.5 * s, y: 0.40 * s, z: 0.5 * s };
+    [-1, 1].forEach(sx => {
+      const eye = makePart(GEO.sphereHi, '#ffffff', { emissive: '#ffffff', emi: 0.3 });
+      eye.scale.set(0.085 * s, 0.09 * s, 0.05 * s);
+      eye.position.set(sx * 0.15 * s, 0.50 * s, 0.42 * s);
+      body.add(eye);
+      const pupil = makePart(GEO.sphere, '#12241a', { rough: 0.4 });
+      pupil.scale.set(0.038 * s, 0.05 * s, 0.03 * s);
+      pupil.position.set(sx * 0.15 * s, 0.49 * s, 0.465 * s);
+      body.add(pupil);
+    });
+    const drop = makePart(GEO.sphere, trim, { opacity: 0.8, rough: 0.2 });
+    drop.scale.set(0.11 * s, 0.16 * s, 0.11 * s);
+    drop.position.set(0.18 * s, 0.09 * s, 0.16 * s);
+    body.add(drop);
     rig.anim = 'squish';
     rig.phase = Math.random() * 6.28;
   } else if (kind === 'imp') {
-    const body = makePart(GEO.sphere, color, { emissive: color, emi: 0.9, rough: 0.3 });
-    body.scale.setScalar(0.44 * s);
-    body.position.y = 0.85 * s;
-    g.add(body);
-    rig.body = body;
-    const flame = makePart(GEO.cone, trim, { emissive: trim, emi: 1.7 });
-    flame.scale.set(0.3 * s, 0.5 * s, 0.3 * s);
+    const ball = makePart(GEO.sphereHi, color, { emissive: color, emi: 1.1, rough: 0.28 });
+    ball.scale.setScalar(0.34 * s);
+    ball.position.y = 0.88 * s;
+    body.add(ball);
+    rig.body = ball;
+    body.add(makeGlow(color, 1.5 * s, 0.5));
+    const flame = makePart(GEO.coneHi, trim, { emissive: trim, emi: 1.9 });
+    flame.scale.set(0.24 * s, 0.4 * s, 0.24 * s);
     flame.position.y = 1.36 * s;
-    g.add(flame);
+    body.add(flame);
     rig.flame = flame;
-    g.add(boxPart(0.1 * s, 0.1 * s, 0.05 * s, '#fffbe6', -0.14 * s, 0.94 * s, 0.36 * s, { emissive: '#fff3b0', emi: 1.5 }));
-    g.add(boxPart(0.1 * s, 0.1 * s, 0.05 * s, '#fffbe6', 0.14 * s, 0.94 * s, 0.36 * s, { emissive: '#fff3b0', emi: 1.5 }));
+    [-1, 1].forEach(sx => {
+      const horn = makePart(GEO.cone, trim, { emissive: trim, emi: 1.1 });
+      horn.scale.set(0.06 * s, 0.2 * s, 0.06 * s);
+      horn.position.set(sx * 0.19 * s, 1.13 * s, 0.02 * s);
+      horn.rotation.z = sx * 0.4;
+      body.add(horn);
+      const eye = makePart(GEO.sphere, '#fffbe6', { emissive: '#fff3b0', emi: 1.6 });
+      eye.scale.set(0.045 * s, 0.055 * s, 0.03 * s);
+      eye.position.set(sx * 0.12 * s, 0.95 * s, 0.29 * s);
+      body.add(eye);
+      const wing = makePart(GEO.cone, color, { emissive: color, emi: 0.5, opacity: 0.85 });
+      wing.scale.set(0.13 * s, 0.34 * s, 0.04 * s);
+      wing.position.set(sx * 0.33 * s, 0.92 * s, -0.1 * s);
+      wing.rotation.z = sx * 1.1;
+      body.add(wing);
+    });
     rig.anim = 'float';
     rig.phase = Math.random() * 6.28;
   } else if (kind === 'golem') {
-    const legs = boxPart(0.9 * s, 0.34 * s, 0.6 * s, '#6f7b88', 0, 0.18 * s, 0);
-    const body = boxPart(1.0 * s, 0.9 * s, 0.8 * s, color, 0, 0.85 * s, 0, { rough: 0.9 });
-    const head = boxPart(0.5 * s, 0.4 * s, 0.45 * s, '#77838f', 0, 1.45 * s, 0);
-    const core = boxPart(0.24 * s, 0.24 * s, 0.1 * s, '#ffd166', 0, 0.9 * s, 0.42 * s, { emissive: '#ffd166', emi: 1.6 });
-    g.add(legs, body, head, core);
-    for (let i = 0; i < 5; i++) {
-      const sp = makePart(GEO.cone, trim, { rough: 0.5 });
-      const ang = (i / 5) * Math.PI * 2;
-      sp.scale.set(0.14 * s, 0.4 * s, 0.14 * s);
-      sp.position.set(Math.cos(ang) * 0.5 * s, 1.42 * s, Math.sin(ang) * 0.42 * s);
-      g.add(sp);
+    const torso = makePart(GEO.ico, color, { rough: 0.9, flat: true });
+    torso.scale.set(0.52 * s, 0.46 * s, 0.44 * s);
+    torso.position.y = 0.92 * s;
+    body.add(torso);
+    const pelvis = makePart(GEO.ico, '#6f7b88', { rough: 0.95, flat: true });
+    pelvis.scale.set(0.42 * s, 0.26 * s, 0.36 * s);
+    pelvis.position.y = 0.5 * s;
+    body.add(pelvis);
+    const head = makePart(GEO.ico, '#77838f', { rough: 0.9, flat: true });
+    head.scale.set(0.28 * s, 0.24 * s, 0.26 * s);
+    head.position.y = 1.4 * s;
+    body.add(head);
+    const core = makePart(GEO.sphereHi, '#ffd166', { emissive: '#ffd166', emi: 2.0 });
+    core.scale.setScalar(0.13 * s);
+    core.position.set(0, 0.95 * s, 0.38 * s);
+    body.add(core);
+    body.add(makeGlow('#ffb347', 1.0 * s, 0.45).translateY(0.95 * s));
+    for (let i = 0; i < 6; i++) {
+      const sp = makePart(GEO.cone, trim, { rough: 0.55 });
+      const ang = (i / 6) * Math.PI * 2;
+      sp.scale.set(0.075 * s, 0.26 * s, 0.075 * s);
+      sp.position.set(Math.cos(ang) * 0.42 * s, 1.22 * s, Math.sin(ang) * 0.36 * s);
+      sp.rotation.z = Math.cos(ang) * 0.5;
+      sp.rotation.x = -Math.sin(ang) * 0.5;
+      body.add(sp);
     }
-    g.add(boxPart(0.14 * s, 0.14 * s, 0.06 * s, '#ff8a4c', -0.14 * s, 1.48 * s, 0.24 * s, { emissive: '#ff8a4c', emi: 1.4 }));
-    g.add(boxPart(0.14 * s, 0.14 * s, 0.06 * s, '#ff8a4c', 0.14 * s, 1.48 * s, 0.24 * s, { emissive: '#ff8a4c', emi: 1.4 }));
+    ['L', 'R'].forEach((side, i) => {
+      const hip = new THREE.Group();
+      hip.position.set((i === 0 ? -0.22 : 0.22) * s, 0.46 * s, 0);
+      const leg = makePart(GEO.capsule, '#6f7b88', { rough: 0.95 });
+      leg.scale.set(0.34 * s, 0.18 * s, 0.34 * s);
+      leg.position.y = -0.2 * s;
+      hip.add(leg);
+      body.add(hip);
+      rig['leg' + side] = hip;
+      const arm = makePart(GEO.capsule, color, { rough: 0.92 });
+      arm.scale.set(0.26 * s, 0.26 * s, 0.26 * s);
+      arm.position.set((i === 0 ? -0.56 : 0.56) * s, 0.92 * s, 0);
+      body.add(arm);
+    });
+    [-1, 1].forEach(sx => {
+      const eye = makePart(GEO.sphere, '#ff8a4c', { emissive: '#ff8a4c', emi: 1.7 });
+      eye.scale.set(0.05 * s, 0.035 * s, 0.03 * s);
+      eye.position.set(sx * 0.09 * s, 1.43 * s, 0.22 * s);
+      body.add(eye);
+    });
     rig.anim = 'heavy';
     rig.phase = Math.random() * 6.28;
   } else if (kind === 'mage') {
-    const robe = makePart(GEO.cone, color, { rough: 0.6 });
-    robe.scale.set(0.5 * s, 1.2 * s, 0.5 * s);
-    robe.position.y = 0.6 * s;
-    g.add(robe);
-    const hood = makePart(GEO.cone, trim, { rough: 0.5 });
-    hood.scale.set(0.42 * s, 0.62 * s, 0.42 * s);
-    hood.position.y = 1.42 * s;
-    g.add(hood);
-    g.add(boxPart(0.1 * s, 0.1 * s, 0.05 * s, '#c9f6ff', -0.11 * s, 1.12 * s, 0.3 * s, { emissive: '#59d8ff', emi: 1.6 }));
-    g.add(boxPart(0.1 * s, 0.1 * s, 0.05 * s, '#c9f6ff', 0.11 * s, 1.12 * s, 0.3 * s, { emissive: '#59d8ff', emi: 1.6 }));
-    const staff = boxPart(0.07 * s, 1.1 * s, 0.07 * s, '#6b4a30', 0.4 * s, 0.7 * s, 0.12 * s);
-    const orb = makePart(GEO.sphere, '#59d8ff', { emissive: '#59d8ff', emi: 1.8 });
-    orb.scale.setScalar(0.14 * s);
-    orb.position.set(0.4 * s, 1.3 * s, 0.12 * s);
-    g.add(staff, orb);
+    const robe = makePart(GEO.cone, color, { rough: 0.62 });
+    robe.scale.set(0.42 * s, 1.05 * s, 0.42 * s);
+    robe.position.y = 0.52 * s;
+    body.add(robe);
+    const hood = makePart(GEO.sphereHi, trim, { rough: 0.55 });
+    hood.scale.set(0.20 * s, 0.22 * s, 0.20 * s);
+    hood.position.y = 1.24 * s;
+    body.add(hood);
+    const face = makePart(GEO.sphere, '#0d1120', { rough: 0.4 });
+    face.scale.set(0.14 * s, 0.12 * s, 0.06 * s);
+    face.position.set(0, 1.22 * s, 0.15 * s);
+    body.add(face);
+    [-1, 1].forEach(sx => {
+      const eye = makePart(GEO.sphere, '#c9f6ff', { emissive: '#59d8ff', emi: 2.0 });
+      eye.scale.set(0.03 * s, 0.035 * s, 0.02 * s);
+      eye.position.set(sx * 0.055 * s, 1.23 * s, 0.19 * s);
+      body.add(eye);
+    });
+    const staff = makePart(GEO.cyl, '#6b4a30', { rough: 0.7 });
+    staff.scale.set(0.04 * s, 0.62 * s, 0.04 * s);
+    staff.position.set(0.34 * s, 0.75 * s, 0.1 * s);
+    body.add(staff);
+    const orb = makePart(GEO.sphereHi, '#59d8ff', { emissive: '#59d8ff', emi: 2.2 });
+    orb.scale.setScalar(0.10 * s);
+    orb.position.set(0.34 * s, 1.33 * s, 0.1 * s);
+    body.add(orb);
+    body.add(makeGlow('#59d8ff', 0.9 * s, 0.55).translateX(0.34 * s).translateY(1.33 * s));
     rig.body = orb;
     rig.anim = 'float';
     rig.phase = Math.random() * 6.28;
   } else {
     // bat
-    const body = boxPart(0.42 * s, 0.4 * s, 0.5 * s, color, 0, 1.0 * s, 0);
-    g.add(body);
+    const torso = makePart(GEO.capsule, color, { rough: 0.7 });
+    torso.scale.set(0.30 * s, 0.16 * s, 0.30 * s);
+    torso.position.y = 1.0 * s;
+    body.add(torso);
+    [-1, 1].forEach(sx => {
+      const ear = makePart(GEO.cone, trim, { rough: 0.7 });
+      ear.scale.set(0.05 * s, 0.16 * s, 0.05 * s);
+      ear.position.set(sx * 0.10 * s, 1.22 * s, 0.02 * s);
+      ear.rotation.z = sx * 0.25;
+      body.add(ear);
+      const eye = makePart(GEO.sphere, '#ff5c5c', { emissive: '#ff5c5c', emi: 1.6 });
+      eye.scale.set(0.035 * s, 0.035 * s, 0.02 * s);
+      eye.position.set(sx * 0.075 * s, 1.04 * s, 0.16 * s);
+      body.add(eye);
+    });
+    const wingGeo = new THREE.ConeGeometry(0.34, 0.3, 4, 1, true);
     const wingL = new THREE.Group();
-    wingL.position.set(-0.22 * s, 1.05 * s, 0);
-    wingL.add(boxPart(0.6 * s, 0.06 * s, 0.4 * s, trim, -0.3 * s, 0, 0));
+    wingL.position.set(-0.13 * s, 1.06 * s, 0);
+    const wl = new THREE.Mesh(wingGeo, makeMat(trim, { rough: 0.7, side: THREE.DoubleSide }));
+    wl.scale.setScalar(s);
+    wl.rotation.z = Math.PI / 2;
+    wl.position.x = -0.16 * s;
+    wl.castShadow = true;
+    wingL.add(wl);
     const wingR = new THREE.Group();
-    wingR.position.set(0.22 * s, 1.05 * s, 0);
-    wingR.add(boxPart(0.6 * s, 0.06 * s, 0.4 * s, trim, 0.3 * s, 0, 0));
-    g.add(wingL, wingR);
-    rig.wingL = wingL; rig.wingR = wingR;
-    g.add(boxPart(0.12 * s, 0.1 * s, 0.05 * s, '#ff5c5c', -0.1 * s, 1.06 * s, 0.26 * s, { emissive: '#ff5c5c', emi: 1.3 }));
-    g.add(boxPart(0.12 * s, 0.1 * s, 0.05 * s, '#ff5c5c', 0.1 * s, 1.06 * s, 0.26 * s, { emissive: '#ff5c5c', emi: 1.3 }));
+    wingR.position.set(0.13 * s, 1.06 * s, 0);
+    const wr = new THREE.Mesh(wingGeo, makeMat(trim, { rough: 0.7, side: THREE.DoubleSide }));
+    wr.scale.setScalar(s);
+    wr.rotation.z = -Math.PI / 2;
+    wr.position.x = 0.16 * s;
+    wr.castShadow = true;
+    wingR.add(wr);
+    body.add(wingL, wingR);
+    rig.wingL = wingL;
+    rig.wingR = wingR;
     rig.anim = 'fly';
     rig.phase = Math.random() * 6.28;
   }
 
   if (isBoss) {
-    const crown = makePart(GEO.torus, '#ffd166', { emissive: '#ff9f1c', emi: 1.2, metal: 0.5, rough: 0.3 });
-    crown.scale.set(0.42 * s, 0.42 * s, 0.3);
+    const topY = 1.72 * s;
+    const crownGrp = new THREE.Group();
+    crownGrp.name = 'bossCrown';
+    crownGrp.position.y = topY;
+    const crown = makePart(GEO.torus, '#ffd166', { emissive: '#ff9f1c', emi: 1.2, metal: 0.55, rough: 0.28 });
+    crown.scale.set(0.26 * s, 0.26 * s, 0.2 * s);
     crown.rotation.x = Math.PI / 2;
-    crown.position.y = 1.72 * s;
-    g.add(crown);
+    crownGrp.add(crown);
     for (let i = 0; i < 4; i++) {
       const spike = makePart(GEO.cone, '#ffe9b0', { emissive: '#ffb347', emi: 1.0 });
       const ang = (i / 4) * Math.PI * 2;
-      spike.scale.set(0.08 * s, 0.3 * s, 0.08 * s);
-      spike.position.set(Math.cos(ang) * 0.38 * s, 1.95 * s, Math.sin(ang) * 0.38 * s);
-      g.add(spike);
+      spike.scale.set(0.05 * s, 0.2 * s, 0.05 * s);
+      spike.position.set(Math.cos(ang) * 0.24 * s, 0.12 * s, Math.sin(ang) * 0.24 * s);
+      crownGrp.add(spike);
     }
-    const aura = new THREE.Mesh(new THREE.RingGeometry(0.9 * s, 1.15 * s, 32),
+    g.add(crownGrp);
+    const aura = new THREE.Mesh(new THREE.RingGeometry(0.62 * s, 0.8 * s, 32),
       new THREE.MeshBasicMaterial({ color: '#ff5566', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    aura.name = 'bossAura';
     aura.rotation.x = -Math.PI / 2;
     aura.position.y = 0.06;
     g.add(aura);
     rig.aura = aura;
     for (let i = 0; i < 3; i++) {
-      const rune = boxPart(0.14 * s, 0.14 * s, 0.04 * s, '#ff8a9a', 0, 1.0 * s, 0, { emissive: '#ff5566', emi: 1.6 });
+      const rune = makePart(GEO.sphere, '#ff8a9a', { emissive: '#ff5566', emi: 2.0 });
+      rune.scale.setScalar(0.09 * s);
       g.add(rune);
       rig['rune' + i] = rune;
     }
+    g.add(makeGlow('#ff5566', 3.2 * s, 0.35).translateY(0.9 * s));
   }
 
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5 * s, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.24, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5 * s, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
+  shadow.userData.sharedGeo = true;
   g.add(shadow);
 
   g.userData.rig = rig;
+  g.userData.baseScale = s;
+  // 이미 받아 둔 GLB가 있으면 즉시 적용 (없으면 절차적 메쉬 유지)
+  applyGlbMonster(g, body, kind, color, trim, isBoss, s);
   return g;
 }
+
 /* =========================================================================
    게임 상태 · 파생 능력치
    ========================================================================= */
@@ -2465,7 +3190,22 @@ function spawnWave(cfg, waveNum) {
    ========================================================================= */
 function spawnBullet(x, z, dirX, dirZ, dmg, friendly, color, radius, opts = {}) {
   const size = radius * (opts.big ? 2.0 : 1.7);
-  const m = makeVoxelBox(size * 0.72, size * 0.72, size * 2.0, color, color);
+  const m = new THREE.Group();
+  // 빛나는 구체 탄두
+  const core = makePart(GEO.sphereHi, color, { emissive: color, emi: 2.4, rough: 0.2, metal: 0.05 });
+  core.scale.setScalar(size * 0.62);
+  core.castShadow = false;
+  m.add(core);
+  // 뒤로 늘어지는 꼬리
+  const trail = makePart(GEO.capsule, color, { emissive: color, emi: 1.3, opacity: 0.42, rough: 0.4 });
+  trail.scale.set(size * 0.26, size * 1.15, size * 0.26);
+  trail.rotation.x = Math.PI / 2;
+  trail.position.z = -size * 0.95;
+  trail.castShadow = false;
+  m.add(trail);
+  // 빛 번짐
+  const glow = makeGlow(color, size * 4.4, 0.8);
+  m.add(glow);
   m.position.set(x, 0.66, z);
   m.rotation.y = Math.atan2(dirX, dirZ);
   m.castShadow = false;
@@ -2675,9 +3415,13 @@ function explode(x, z, radius, dmg, opts = {}) {
 }
 
 function spawnExpOrb(x, z, amount) {
-  const m = makeVoxelBox(0.26, 0.26, 0.26, '#8ee7ff', '#33c7ff');
+  const m = new THREE.Group();
+  const core = makePart(GEO.sphereHi, '#bff2ff', { emissive: '#33c7ff', emi: 2.2, rough: 0.18, metal: 0.1 });
+  core.scale.setScalar(0.085);
+  core.castShadow = false;
+  m.add(core);
+  m.add(makeGlow('#66e0ff', 0.62, 0.8));
   m.position.set(x, 0.7, z);
-  m.castShadow = false;
   entityGroup.add(m);
   Game.expOrbs.push({ x, z, amount, mesh: m, t: Math.random() * 6.28 });
 }
@@ -3697,6 +4441,13 @@ function tick(now) {
         rune.position.set(Math.cos(a) * 1.5 * en.scale, 1.1 * en.scale + Math.sin(a * 2) * 0.2, Math.sin(a) * 1.5 * en.scale);
         rune.rotation.y = a;
       }
+      const glbInst = en.mesh.userData.glbInstance;
+      if (glbInst) {
+        glbInst.rotation.z = Math.sin(now * 0.0026 + en.animPhase) * 0.05;
+        glbInst.position.y = Math.sin(now * 0.0034 + en.animPhase) * 0.05;
+        if (en.hitFlash > 0) glbInst.rotation.x = -0.14;
+        else glbInst.rotation.x *= 0.86;
+      }
       if (en.hitFlash > 0) en.mesh.scale.setScalar(1.05);
       else if (en.mesh.scale.x !== 1) en.mesh.scale.setScalar(1);
     }
@@ -3826,8 +4577,9 @@ function tick(now) {
     });
     Game.torches.forEach(tr => {
       const f = 0.75 + Math.sin(now * 0.01 + tr.phase) * 0.25;
-      tr.mesh.scale.set(0.3 * f + 0.05, 0.42 * f + 0.08, 0.3 * f + 0.05);
-      tr.mesh.position.y = tr.base + Math.sin(now * 0.008 + tr.phase) * 0.05;
+      tr.mesh.scale.set(0.17 * f + 0.03, 0.34 * f + 0.06, 0.17 * f + 0.03);
+      tr.mesh.position.y = tr.base + Math.sin(now * 0.008 + tr.phase) * 0.04;
+      if (tr.glow) tr.glow.material.opacity = 0.42 + f * 0.26;
     });
     if (Game.portal && Game.portalRing) {
       if (Game.waveCleared) {
@@ -3840,6 +4592,11 @@ function tick(now) {
         gateLight.intensity = 0.18;
       }
       Game.portalRing.scale.setScalar(1 + Math.sin(now * 0.003) * 0.05);
+      if (Game.portalRing2) {
+        Game.portalRing2.scale.setScalar(1 + Math.sin(now * 0.004 + 1.2) * 0.09);
+        Game.portalRing2.material.opacity = (Game.waveCleared ? 0.8 : 0.25) + Math.sin(now * 0.005) * 0.2;
+      }
+      if (Game.portalGlow) Game.portalGlow.material.opacity = (Game.waveCleared ? 0.55 : 0.2) + Math.sin(now * 0.0035) * 0.12;
     }
 
     // 파티클
@@ -4104,6 +4861,10 @@ document.getElementById('sndBtn').addEventListener('click', () => {
 syncSoundButton();
 recalc();
 resizeRenderer();
+
+// 매튜 얼굴 텍스처 + CC0 GLB 몬스터 모델 (실패해도 절차적 3D 메쉬로 계속 플레이)
+loadFaceTexture();
+setTimeout(() => { initMonsterModels(); }, 500);
 
 // 디버그/검증용 URL 파라미터: ?stage=45 (바로 시작) · ?skipintro=1 (스타트 화면)
 (function initFromUrl() {
