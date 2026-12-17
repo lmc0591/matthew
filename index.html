@@ -553,6 +553,7 @@ function unlockAudio() {
     if (Music.track && !Music.timer) musicPlay(Music.track);   // 제스처 전에 예약된 트랙을 지금부터
     musicApplyVolume();
     updateBdaySoundBtn();
+    setTimeout(updateBdaySoundBtn, 350);   // resume()는 비동기 — 상태가 바뀐 뒤 라벨을 다시 맞춘다
   } catch (e) {}
 }
 function syncSoundButton() {
@@ -1068,8 +1069,12 @@ function musicDuck(f) {
 function updateBdaySoundBtn() {
   const b = document.getElementById('bdaySoundBtn');
   if (!b) return;
-  const on = Save.soundOn && !!audioCtx && Music.track === 'birthday' && Music.playing;
-  b.textContent = on ? '🔊 축하 음악 끄기' : '🔈 축하 음악 켜기';
+  const vid = document.getElementById('bdayVideo');
+  // 실제로 소리가 나는 상태일 때만 '켜짐' (자동재생 정책으로 멈춰 있으면 '켜기'로 안내)
+  const running = !!audioCtx && audioCtx.state === 'running';
+  const on = !!(running && Save.soundOn &&
+    ((vid && !vid.muted) || (Music.playing && Music.track === 'birthday' && Music.duck > 0)));
+  b.textContent = on ? '🔊 오프닝 소리 끄기' : '🔈 축하 음악 켜기';
   b.classList.toggle('on', on);
 }
 
@@ -1884,7 +1889,7 @@ function addHazard(h) {
   const style = h.type === 'lava'
     ? { tex: hazardTexture('lava'), color: '#ff6a1a', emissive: '#ff3500', emissiveI: 1.9, glow: '#ff9a3c', rim: '#ffe066', spike: '#ff7a1a', opacity: 1.0, under: '#140402', y: 0.045, glowY: 0.055 }
     : h.type === 'water'
-      ? { tex: hazardTexture('water'), color: '#2a8de0', emissive: '#0b5aa8', emissiveI: 1.15, glow: '#5ccbff', rim: '#c8f6ff', spike: '#8fe6ff', opacity: 0.94, under: '#03121f', y: 0.03, glowY: 0.045 }
+      ? { tex: hazardTexture('water'), color: '#16496f', emissive: '#0b3f80', emissiveI: 0.95, glow: '#4ab8ff', rim: '#e2fdff', spike: '#eafcff', opacity: 0.97, under: '#01101c', y: 0.03, glowY: 0.045 }
       : { tex: hazardTexture('poison'), color: '#5cc02a', emissive: '#2f7a0c', emissiveI: 1.25, glow: '#a6ef52', rim: '#dcff9a', spike: '#8fe03c', opacity: 0.96, under: '#06180a', y: 0.04, glowY: 0.055 };
 
   const grp = new THREE.Group();
@@ -1926,6 +1931,13 @@ function addHazard(h) {
   rim.position.y = 0.075;
   grp.add(rim);
 
+  // 장판과 바닥을 갈라 주는 검은 외곽선 — 어떤 바닥색에서도 "구덩이"처럼 보이게
+  const outline = new THREE.Mesh(new THREE.RingGeometry(h.r * 1.10, h.r * 1.24, 44),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color('#05080c'), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  outline.rotation.x = -Math.PI / 2;
+  outline.position.y = 0.07;
+  grp.add(outline);
+
   // 뾰족한 가시 경계 — 천천히 돌며 "밟지 마" 신호를 준다
   const spikes = new THREE.Group();
   const spikeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(style.spike), transparent: true, opacity: 0.92 });
@@ -1933,10 +1945,10 @@ function addHazard(h) {
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
     const sp = new THREE.Mesh(GEO.cone, spikeMat);
-    sp.scale.set(0.15, 0.42, 0.15);
-    sp.position.set(Math.cos(a) * h.r * 1.02, 0.16, Math.sin(a) * h.r * 1.02);
-    sp.rotation.z = -Math.cos(a) * 0.45;
-    sp.rotation.x = Math.sin(a) * 0.45;
+    sp.scale.set(0.20, 0.55, 0.20);
+    sp.position.set(Math.cos(a) * h.r * 1.05, 0.24, Math.sin(a) * h.r * 1.05);
+    sp.rotation.z = -Math.cos(a) * 0.5;
+    sp.rotation.x = Math.sin(a) * 0.5;
     spikes.add(sp);
   }
   grp.add(spikes);
@@ -1956,7 +1968,7 @@ function addHazard(h) {
     const rr = Math.random() * h.r * 0.78;
     const ang = Math.random() * Math.PI * 2;
     const m = new THREE.Mesh(GEO.sphere, pMat);
-    const sz = 0.05 + Math.random() * 0.06;
+    const sz = 0.075 + Math.random() * 0.075;
     m.position.set(Math.cos(ang) * rr, 0.1 + Math.random() * 0.7, Math.sin(ang) * rr);
     m.scale.setScalar(sz);
     grp.add(m);
@@ -5340,9 +5352,8 @@ function startBdayVideo() {
       }
     };
     vid.onvolumechange = () => {
-      const hasAudio = (vid.webkitAudioDecodedByteCount > 0) || vid.mozHasAudio === true ||
-        !!(vid.audioTracks && vid.audioTracks.length);
-      musicDuck(vid.muted || !hasAudio ? 1 : 0.45);
+      // 영상에 자기 음원이 있으므로, 소리를 켜면 그 음원을 들려 주고 합성 BGM은 비킨다.
+      musicDuck(vid.muted ? 1 : 0);
       updateBdaySoundBtn();
     };
     vid.currentTime = 0;
@@ -5459,12 +5470,18 @@ resizeRenderer();
   b.addEventListener('click', ev => {
     ev.preventDefault();
     ev.stopPropagation();
-    const on = Save.soundOn && !!audioCtx && Music.playing && Music.track === 'birthday';
-    Save.soundOn = !on;
-    if (Save.soundOn) {
+    const vid = document.getElementById('bdayVideo');
+    const running = !!audioCtx && audioCtx.state === 'running';
+    const wasOn = !!(running && Save.soundOn && ((vid && !vid.muted) || Music.playing));
+    const turningOn = !wasOn;
+    Save.soundOn = turningOn;
+    if (turningOn) {
       unlockAudio();
-      if (Music.track === 'birthday') { Music.playing = true; musicApplyVolume(); }
+      if (Music.track === 'birthday') { Music.playing = true; }
+      if (vid) { vid.muted = false; if (vid.paused) vid.play().catch(() => {}); }
+      musicApplyVolume();
     } else {
+      if (vid) vid.muted = true;
       Music.playing = false;
       musicApplyVolume();
     }
@@ -5472,6 +5489,7 @@ resizeRenderer();
     const snd = document.getElementById('sndBtn');
     if (snd) snd.textContent = Save.soundOn ? '♪ ON' : '♪ OFF';
     updateBdaySoundBtn();
+    setTimeout(updateBdaySoundBtn, 350);
   });
 })();
 
@@ -5551,7 +5569,7 @@ setTimeout(() => { initMonsterModels(); }, 500);
   }
 })();
 
-window.MCB = { Game, Save, STAGES, SKILLS, startStage, openShop, openEvent, recalc, persistSave };
+window.MCB = { Game, Save, STAGES, SKILLS, startStage, openShop, openEvent, recalc, persistSave, Music, MUSIC_TRACKS };
 </script>
 
 </body>
