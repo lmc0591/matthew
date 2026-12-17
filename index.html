@@ -183,6 +183,30 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   </div>
 </div>
 
+
+<script>
+(function(){
+  function showStartFromBday() {
+    var vid = document.getElementById('bdayVideo');
+    if (vid) { try { vid.pause(); } catch (e) {} }
+    var bday = document.getElementById('bdayOverlay');
+    var start = document.getElementById('startOverlay');
+    var res = document.getElementById('resultOverlay');
+    if (bday) bday.classList.add('hidden');
+    if (res) res.classList.add('hidden');
+    if (start) start.classList.remove('hidden');
+    if (typeof window.__MCB_OPEN_START__ === 'function') {
+      try { window.__MCB_OPEN_START__(); } catch (e) {}
+    }
+  }
+  window.__MCB_SHOW_START__ = showStartFromBday;
+  var skipBtn = document.getElementById('bdaySkipBtn');
+  var nextBtn = document.getElementById('bdayNextBtn');
+  if (skipBtn) skipBtn.addEventListener('click', function(e){ e.preventDefault(); showStartFromBday(); });
+  if (nextBtn) nextBtn.addEventListener('click', function(e){ e.preventDefault(); showStartFromBday(); });
+})();
+</script>
+
 <!-- 3) 장비 상점 모달 -->
 <div id="shopOverlay" class="overlay hidden">
   <div class="card" style="max-width:500px">
@@ -471,6 +495,7 @@ function goToStartScreen() {
   buildStartScreen();
   document.getElementById('startOverlay').classList.remove('hidden');
 }
+window.__MCB_OPEN_START__ = buildStartScreen;
 
 /* =========================================================================
    2) 게임 스타트 화면 & 장비 상점 UI
