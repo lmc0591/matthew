@@ -1776,7 +1776,8 @@ function makeArcherMesh(starterColor, weaponId) {
 
   // 머리 (실제 매튜 얼굴)
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.36, 0);
+  headGroup.position.set(0, 1.38, 0);
+  headGroup.scale.setScalar(1.28);
   headGroup.add(makeMatthewHead());
   g.add(headGroup);
   rig.head = headGroup;
@@ -4669,7 +4670,7 @@ function tick(now) {
     if (rig.head) {
       const headTarget = -Game.playerYaw + Math.sin(now * 0.0007) * 0.10;
       rig.head.rotation.y += (headTarget - rig.head.rotation.y) * Math.min(1, dt * 9);
-      rig.head.rotation.x = -0.26;
+      rig.head.rotation.x = -0.46;
     }
     Game.playerMesh.visible = Game.invulnTimer > 0 ? (Math.floor(now / 80) % 2 === 0) : true;
 
