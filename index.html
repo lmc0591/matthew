@@ -12,6 +12,8 @@ window.MCB_ERRORS = [];
 addEventListener('error', e => { try { window.MCB_ERRORS.push(String((e && e.message) || e)); } catch (x) {} });
 addEventListener('unhandledrejection', e => { try { window.MCB_ERRORS.push('rejection: ' + String(e && e.reason)); } catch (x) {} });
 </script>
+<!-- 3D 모델 불러오기(GLTFLoader)가 'three'를 저장소의 같은 파일로 찾게 한다 -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#050b12;color:#f2f8ff;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -1441,6 +1443,7 @@ if (THREE && canvas) {
     camera.position.set(0, 9.7, 7.3);
     camera.lookAt(0, 0.2, 0.0);
     HAS_GL = true;
+    setTimeout(() => initGlbModels(), 0);   // 몬스터 3D 모델은 화면을 띄운 뒤 뒤에서 불러온다
   } catch (glErr) {
     renderer = null;
     scene = null;
@@ -3119,6 +3122,7 @@ function makeMonsterMesh(kind, color, trim, scale, elite) {
     g.add(part(GEO.sphere, bodyMat, 0.4, 0.4, 0.4, 0, 0.45, 0));
     eyePair(g, 0.3, 0.52, 0.13, 0.08, '#fff');
   }
+  const procParts = g.children.slice();   // 3D 모델이 붙으면 숨길 블록 모양 부품들
 
   if (elite) {
     const aura = makeGlow('#ffd166', 1.7, 0.4); aura.position.y = 0.6; g.add(aura);
@@ -3127,13 +3131,135 @@ function makeMonsterMesh(kind, color, trim, scale, elite) {
     const crown = new THREE.Mesh(GEO.torus, new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb03a, emissiveIntensity: 1.1, roughness: 0.3, metalness: 0.6 }));
     crown.rotation.x = Math.PI / 2;
     crown.position.y = kind === 'golem' ? 1.42 : 1.28;
+    crown.name = 'eliteCrown';
     crown.scale.setScalar(kind === 'golem' ? 0.2 : 0.16);
     g.add(crown);
   }
   addShadowBlob(g, 0.42, 0.32);
   g.scale.setScalar(scale || 1);
-  g.userData = { rig, mats, bodyMat, defaultColor: new THREE.Color(color), kind };
+  g.userData = { rig, mats, bodyMat, defaultColor: new THREE.Color(color), kind, color, trim, elite, procParts };
+  attachGlb(g);   // 3D 모델이 준비돼 있으면 바로 모델 모양으로
   return g;
+}
+
+/* =========================================================================
+   3D 몬스터 모델 (models/*.glb · CC0 placebound-figures)
+   - 모델이 준비되면 기존 블록 모양 대신 모델을 보여 준다 (이미 나와 있는 적도 바로 바뀜)
+   - 불러오기가 늦거나 실패하면 블록 모양 그대로 플레이된다
+   - 같은 모델을 색만 바꿔 여러 적에 쓴다 (예: 갑옷 병사 = 회색 기사, 돌격 기사 = 붉은 기사)
+   ========================================================================= */
+const MODEL_SPECS = {
+  // h: 모델 키 (몬스터별 크기 배율 scale이 여기에 한 번 더 곱해진다 · 골렘 1.28배, 엘리트 1.28배)
+  skeleton: { file: 'models/knight.glb',    h: 1.22 },
+  slime:    { file: 'models/water.glb',     h: 0.92 },
+  imp:      { file: 'models/fire.glb',      h: 1.02 },
+  golem:    { file: 'models/golem.glb',     h: 1.15 },
+  mage:     { file: 'models/sorceress.glb', h: 1.32 },
+  bat:      { file: 'models/banshee.glb',   h: 1.08 },
+  dragon:   { file: 'models/dragon.glb',    h: 2.30, boss: true },
+  guardian: { file: 'models/golem.glb',     h: 2.40, boss: true }
+};
+const GLB = { protos: Object.create(null), loading: false, ready: false };
+
+function tintGlb(root, colorHex, trimHex, isBoss) {
+  const col = new THREE.Color(colorHex);
+  const trim = new THREE.Color(trimHex || colorHex);
+  const cloth = col.clone().multiplyScalar(0.72);
+  const skin = col.clone().lerp(new THREE.Color('#ffffff'), 0.2);
+  const flash = [];
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m.clone());
+    mats.forEach(m => {
+      const name = (m.name || '').toLowerCase();
+      if (name.indexOf('eye') >= 0) {
+        m.color.set('#fff6d0');
+        if (m.emissive) m.emissive.set(isBoss ? '#ff5c5c' : '#ffd166');
+        m.emissiveIntensity = 2.2;
+        return;
+      }
+      if (name.indexOf('cloth') >= 0) m.color.copy(cloth);
+      else if (name.indexOf('skin') >= 0) m.color.copy(skin);
+      else if (name.indexOf('metal') >= 0) { m.color.set(isBoss ? '#c9913c' : '#a9b8c8'); m.metalness = 0.6; m.roughness = 0.36; }
+      else if (name.indexOf('trim') >= 0) m.color.copy(trim);
+      else m.color.copy(col);
+      if (m.emissive) { m.emissive.copy(col); m.emissiveIntensity = 0.1; }
+      flash.push(m);
+    });
+    o.material = Array.isArray(o.material) ? mats : mats[0];
+  });
+  return flash;
+}
+
+function prepareGlbProto(key, scene) {
+  const spec = MODEL_SPECS[key];
+  scene.position.set(0, 0, 0); scene.scale.setScalar(1); scene.rotation.set(0, 0, 0);
+  scene.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.sharedGeo = true; } });
+  const box = new THREE.Box3().setFromObject(scene);
+  const size = new THREE.Vector3(); box.getSize(size);
+  scene.scale.multiplyScalar(spec.h / Math.max(0.001, size.y));
+  box.setFromObject(scene);
+  const c = new THREE.Vector3(); box.getCenter(c);
+  scene.position.set(-c.x, -box.min.y, -c.z);
+  const holder = new THREE.Group();
+  holder.add(scene);
+  GLB.protos[key] = holder;
+}
+
+// 블록 모양 몬스터(또는 보스) 그룹에 모델을 붙인다. 모델이 아직 없으면 아무것도 하지 않음
+function attachGlb(g) {
+  const ud = g.userData;
+  if (!ud || ud.glb) return false;
+  const key = ud.modelKey || ud.kind;
+  const proto = GLB.protos[key];
+  if (!proto) return false;
+  const inst = proto.clone(true);
+  const flash = tintGlb(inst, ud.color, ud.trim, !!MODEL_SPECS[key].boss);
+  inst.name = 'glbModel';
+  (ud.modelParent || g).add(inst);
+  (ud.procParts || []).forEach(p => { p.visible = false; });
+  const crown = g.getObjectByName('eliteCrown');
+  if (crown) crown.position.y = MODEL_SPECS[key].h + 0.1;   // 엘리트 왕관은 모델 머리 위로
+  ud.glb = inst;
+  ud.glbFlash = flash;
+  return true;
+}
+
+// 이미 나와 있는 적에게도 모델을 입힌다 (모델이 늦게 도착했을 때)
+function refreshGlbEnemies() {
+  if (typeof Game === 'undefined' || !Game.enemies) return;
+  Game.enemies.forEach(e => {
+    if (!e.mesh || e.mesh.userData.glb) return;
+    if (attachGlb(e.mesh)) e.flashMats = e.mesh.userData.glbFlash;
+  });
+}
+
+async function initGlbModels() {
+  if (GLB.loading || GLB.ready || !HAS_GL) return;
+  GLB.loading = true;
+  try {
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+      import('./vendor/loaders/GLTFLoader.js'),
+      import('./vendor/libs/meshopt_decoder.module.js')
+    ]);
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    const files = {};
+    Object.keys(MODEL_SPECS).forEach(k => { const f = MODEL_SPECS[k].file; (files[f] = files[f] || []).push(k); });
+    await Promise.all(Object.keys(files).map(f => new Promise(res => {
+      loader.load(f, gltf => {
+        try {
+          files[f].forEach((k, i) => prepareGlbProto(k, i === 0 ? gltf.scene : gltf.scene.clone(true)));
+        } catch (err) { console.warn('[glb] 준비 실패', f, err); }
+        res();
+      }, undefined, err => { console.warn('[glb] 불러오기 실패', f, err && err.message); res(); });
+    })));
+    GLB.ready = true;
+    refreshGlbEnemies();
+  } catch (err) {
+    console.warn('[glb] 모델 없이 블록 모양으로 진행합니다', err && err.message);
+  }
+  GLB.loading = false;
 }
 
 function makeBossDragon() {
@@ -3191,7 +3317,9 @@ function makeBossDragon() {
   for (let i = 0; i < 3; i++) core.add(part(GEO.cone, hornMat, 0.1, 0.28, 0.1, 0, 1.62 - i * 0.22, -0.42 - i * 0.26));
   const gl = makeGlow('#ff6a3c', 2.6, 0.32); gl.position.set(0, 1.2, 0.1); g.add(gl);
   addShadowBlob(g, 1.1, 0.36);
-  g.userData = { rig, mats, bodyMat, kind: 'boss', flashMats: [bodyMat, bellyMat] };
+  g.userData = { rig, mats, bodyMat, kind: 'boss', flashMats: [bodyMat, bellyMat],
+    modelKey: 'dragon', color: '#d6473f', trim: '#ffc06a', procParts: core.children.slice(), modelParent: core };
+  if (attachGlb(g)) g.userData.flashMats = g.userData.glbFlash;
   return g;
 }
 
@@ -3222,7 +3350,9 @@ function makeBossGuardian() {
   });
   const glow = makeGlow('#ff7a4c', 3.0, 0.3); glow.position.set(0, 1.4, 0.2); g.add(glow); rig.glow = glow;
   addShadowBlob(g, 1.25, 0.36);
-  g.userData = { rig, mats, bodyMat, kind: 'boss', flashMats: [bodyMat, trimMat] };
+  g.userData = { rig, mats, bodyMat, kind: 'boss', flashMats: [bodyMat, trimMat],
+    modelKey: 'guardian', color: '#8f9aa8', trim: '#ffd166', procParts: core.children.slice(), modelParent: core };
+  if (attachGlb(g)) g.userData.flashMats = g.userData.glbFlash;
   return g;
 }
 
@@ -4447,7 +4577,7 @@ function spawnEnemy(kind, x, z, opts = {}) {
     pts: mini ? 1 : (elite ? stage.elitePts : stage.killPts), elite, isBoss: false, boss: null,
     split: mini ? 0 : (mob.split || 0), mini, st: 'walk', stT: 0, tgtX: 0, tgtZ: 0, hidden: false, pat: 0,
     mesh, rig: mesh.userData.rig, mats: mesh.userData.mats, bodyMat: mesh.userData.bodyMat,
-    baseColor: new THREE.Color(mob.color), flashMats: [mesh.userData.bodyMat],
+    baseColor: new THREE.Color(mob.color), flashMats: mesh.userData.glbFlash || [mesh.userData.bodyMat],
     alive: true, spawnT: 0.35, scaleTarget: scale, hitFlash: 0, knockX: 0, knockZ: 0,
     touchCd: 0.25, atkCd: 1.4 + Math.random() * 0.9, shootCd: 0,
     slowT: 0, slowMul: 1, freezeT: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0, dotTick: 0.25, orbHit: 0,
@@ -5430,6 +5560,13 @@ function updateEnemies(dt) {
       const f = Math.sin(Game.time * 16 + e.bob);
       e.rig.wingL.rotation.z = 0.35 + f * 0.45;
       e.rig.wingR.rotation.z = -0.35 - f * 0.45;
+    }
+    const gm = e.mesh.userData.glb;
+    if (gm) {   // 3D 모델은 뼈대 움직임이 없어서 걸을 때 몸을 살짝 흔들고, 맞으면 뒤로 젖힌다
+      const w = Game.time * (e.flying ? 3 : 6) + e.bob;
+      gm.rotation.z = Math.sin(w) * (e.st === 'walk' && e.ai !== 'turret' ? 0.08 : 0.03);
+      gm.position.y = e.flying ? 0 : Math.abs(Math.sin(w)) * 0.05;
+      gm.rotation.x = e.hitFlash > 0 ? -0.2 : gm.rotation.x * 0.85;
     }
     if (e.rig.orb) e.rig.orb.position.y = 0.92 + Math.sin(Game.time * 4 + e.bob) * 0.08;
     if (e.rig.arm) e.rig.arm.rotation.z = -0.35 + Math.sin(Game.time * 3 + e.bob) * 0.15;

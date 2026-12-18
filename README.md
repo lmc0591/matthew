@@ -49,16 +49,23 @@
 ```
 matthew/
 ├─ index.html              게임 전체 (HTML + CSS + JS 한 파일)
-├─ vendor/
-│  └─ three.module.min.js  3D 엔진 three.js r170 (외부 서버가 막혀도 뜨도록 저장소에 포함, MIT)
+├─ vendor/                 three.js r170 (MIT) — 외부 서버가 막혀도 뜨도록 저장소에 포함
+│  ├─ three.module.min.js  3D 엔진
+│  ├─ loaders/GLTFLoader.js, utils/BufferGeometryUtils.js, libs/meshopt_decoder.module.js
+│  │                       3D 몬스터 모델(.glb) 불러오기
 ├─ birthday-intro.mp4      생일 오프닝 영상
 ├─ matthew-hero.jpg        로비 일러스트
 ├─ matthew-face.jpg        얼굴 아이콘
 ├─ shop-weapon.webp        상점 아이콘 (무기·방어구·부적)
 ├─ shop-armor.webp
 ├─ shop-charm.webp
-└─ models/                 CC0 3D 몬스터 모델 (지금은 쓰지 않음 · 나중에 몬스터 모양을 바꿀 때 사용 가능)
+└─ models/                 CC0 3D 몬스터·보스 모델 (placebound-figures)
 ```
+
+몬스터와 보스는 `models/`의 3D 모델로 보입니다. 같은 모델을 색만 바꿔 여러 적에 씁니다
+(기사 = 갑옷 병사·돌격 기사, 물의 정령 = 물방울 정령·분열 젤리, 불의 정령 = 화염 정령·폭탄 불씨,
+골렘 = 가시 골렘·땅굴 골렘·수호자 보스, 마법사 = 그림자 마법사·주문 토템, 밴시 = 동굴 망령, 드래곤 = 드래곤 보스).
+모델 불러오기가 늦거나 실패하면 예전 블록 모양으로 그대로 플레이됩니다. 크기는 `index.html`의 `MODEL_SPECS`에서 바꿉니다.
 
 배경음악과 효과음은 파일 없이 코드에서 직접 만듭니다.
 
