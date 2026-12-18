@@ -345,7 +345,6 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
       <div class="bdayCaption" id="bdayCaption">♪ 생일 축하합니다, 사랑하는 매튜! ♪</div>
       <div class="bdaySub" id="bdaySub">화면을 누르면 축하 음악이 시작돼요 · 영상 소리는 오른쪽 위 버튼으로 켜요</div>
       <div class="bdayBtns">
-        <button class="btnGhost" id="bdaySkipBtn">바로 시작 화면으로</button>
         <button class="btnPrimary" id="bdayNextBtn">매튜의 모험 시작 ▶</button>
       </div>
     </div>
@@ -5608,7 +5607,6 @@ function startBdayVideo() {
 })();
 
 /* ---------- 버튼 연결 ---------- */
-$('bdaySkipBtn').addEventListener('click', () => { unlockAudio(); goLobby(); });
 $('bdayNextBtn').addEventListener('click', () => { unlockAudio(); goLobby(); });
 $('replayBdayBtn').addEventListener('click', () => { unlockAudio(); startBdayVideo(); });
 $('startStageBtn').addEventListener('click', () => {
