@@ -106,6 +106,13 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 .entBar .tag{font-size:8.5px;font-weight:900;color:#f2f8ff;text-shadow:0 1px 3px #000,0 0 4px #000;white-space:nowrap;line-height:1.05}
 .entBar.elite .track{width:54px;height:6px;border-color:rgba(255,209,102,.85);box-shadow:0 0 8px rgba(255,190,60,.6)}
 .entBar.elite .tag{color:#ffd166}
+.entBar.hero .track{width:50px;height:7px;border-color:rgba(255,255,255,.75)}
+.entBar.hero .fill{background:linear-gradient(90deg,#37cf74,#8df5b2)}
+.entBar.hero.mid .fill{background:linear-gradient(90deg,#ffab3d,#ffe08a)}
+.entBar.hero.low .fill{background:linear-gradient(90deg,#ff5252,#ff9c8c)}
+.entBar.hero .tag{font-size:9px;color:#eafff2}
+.entBar.hero .sh{display:block;height:100%;background:rgba(140,220,255,.85);position:absolute;left:0;top:0}
+.entBar.hero .track{position:relative}
 .entBar.pet .track{display:none}
 .entBar.pet .tag{color:#a8ffd8}
 
@@ -458,11 +465,15 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 
 <script type="module">
 let THREE = null;
-try {
-  const mod = await import('https://esm.sh/three@0.170.0');
-  THREE = mod && mod.default ? mod.default : mod;
-} catch (err) {
-  THREE = null;
+// 3D 엔진: 저장소에 같이 넣은 파일을 먼저 쓰고, 없을 때만 외부 CDN에서 받는다 (CDN이 느리거나 막혀도 3D가 뜨게)
+for (const src of ['./vendor/three.module.min.js', 'https://esm.sh/three@0.170.0']) {
+  try {
+    const mod = await import(src);
+    THREE = mod && mod.default ? mod.default : mod;
+    if (THREE && THREE.WebGLRenderer) break;
+  } catch (err) {
+    THREE = null;
+  }
 }
 let HAS_GL = false;
 'use strict';
@@ -1276,7 +1287,8 @@ const STAGES = Array.from({ length: TOTAL_STAGES }, (_, idx) => {
   return {
     id, biome: biome.key, biomeLabel: biome.label,
     name: `${id}단계 · ${biome.label}${isBoss ? ' [보스]' : ''}`,
-    boss: isBoss, roomCount: 5, mobsPerRoom, enemyHp, enemyAtk, killPts, elitePts, bossPts, clearPts, special
+    // 뒤로 갈수록 방이 늘어난다 (1~10단계 5개 · 11~30단계 6개 · 31단계부터 7개, 마지막은 늘 보스/수호자 방)
+    boss: isBoss, roomCount: id <= 10 ? 5 : (id <= 30 ? 6 : 7), mobsPerRoom, enemyHp, enemyAtk, killPts, elitePts, bossPts, clearPts, special
   };
 });
 const STAGE_BY_ID = Object.fromEntries(STAGES.map(s => [s.id, s]));
@@ -1367,8 +1379,28 @@ const MONSTERS = [
   { kind: 'bat',      label: '동굴 망령',  color: '#9a82e6', trim: '#d4c6ff', spd: 2.75, hpMul: 0.72, atkMul: 1.0,  scale: 0.92, radius: 0.32, exp: 1, ai: 'melee' },
   { kind: 'imp',      label: '화염 정령',  color: '#ff8a4c', trim: '#ffd166', spd: 2.25, hpMul: 0.85, atkMul: 1.12, scale: 0.95, radius: 0.34, exp: 1, ai: 'melee' },
   { kind: 'mage',     label: '그림자 마법사', color: '#8b6be0', trim: '#c9b6ff', spd: 1.55, hpMul: 1.0, atkMul: 1.15, scale: 1.0, radius: 0.36, exp: 2, ai: 'ranged' },
-  { kind: 'golem',    label: '가시 골렘',  color: '#9aa7b5', trim: '#d6e0ea', spd: 1.15, hpMul: 1.9,  atkMul: 1.2,  scale: 1.28, radius: 0.5, exp: 2, ai: 'melee' }
+  { kind: 'golem',    label: '가시 골렘',  color: '#9aa7b5', trim: '#d6e0ea', spd: 1.15, hpMul: 1.9,  atkMul: 1.2,  scale: 1.28, radius: 0.5, exp: 2, ai: 'melee' },
+  // ── 행동이 다른 적 (mesh: 같은 모양을 다른 색으로 다시 씀) ──
+  // 돌진형: 멈춰서 빨간 줄로 예고한 뒤 그 방향으로 빠르게 돌진
+  { kind: 'charger',  mesh: 'skeleton', label: '돌격 기사', color: '#d9655b', trim: '#ffd166', spd: 1.45, hpMul: 1.3, atkMul: 1.3, scale: 1.1, radius: 0.36, exp: 2, ai: 'charger' },
+  // 분열형: 쓰러지면 작은 젤리 둘로 갈라짐
+  { kind: 'splitter', mesh: 'slime', label: '분열 젤리', color: '#8fe36b', trim: '#2f8a4b', spd: 1.55, hpMul: 1.35, atkMul: 1.0, scale: 1.2, radius: 0.42, exp: 2, ai: 'melee', split: 2 },
+  // 포탑형: 제자리에서 십자·나선·조준 탄막을 번갈아 쏨
+  { kind: 'turret',   mesh: 'mage', label: '주문 토템', color: '#3fbfb4', trim: '#c8fff6', spd: 0, hpMul: 1.45, atkMul: 0.9, scale: 1.0, radius: 0.38, exp: 2, ai: 'turret' },
+  // 자폭형: 빠르게 다가와 멈춘 뒤 원 안을 터뜨림
+  { kind: 'bomber',   mesh: 'imp', label: '폭탄 불씨', color: '#ff5a3c', trim: '#ffe08a', spd: 2.7, hpMul: 0.7, atkMul: 1.7, scale: 0.92, radius: 0.33, exp: 1, ai: 'bomber' },
+  // 땅속형: 땅속으로 숨었다가 매튜 근처에서 솟아오르며 탄을 퍼뜨림 (숨은 동안 화살이 안 맞음)
+  { kind: 'burrower', mesh: 'golem', label: '땅굴 골렘', color: '#a8794d', trim: '#ecd3a0', spd: 0.95, hpMul: 1.3, atkMul: 1.1, scale: 0.95, radius: 0.42, exp: 2, ai: 'burrow' }
 ];
+// 지역마다 나오는 '행동이 다른 적' 2종 (1단계는 없음 → 2단계부터 1종 → 지역 4번째 단계부터 2종)
+const BIOME_SPECIAL = {
+  forest: ['splitter', 'charger'],
+  cave:   ['burrower', 'turret'],
+  beach:  ['bomber', 'splitter'],
+  ruins:  ['charger', 'turret'],
+  shrine: ['bomber', 'burrower']
+};
+const FLYING_MESH = new Set(['bat', 'imp', 'mage']);
 const MOB_BY_KIND = Object.fromEntries(MONSTERS.map(m => [m.kind, m]));
 const BIOME_MOBS = {
   forest: ['slime', 'skeleton', 'bat'],
@@ -1719,7 +1751,7 @@ function makePortalTexture() {
    방(room) 3D 구성
    ========================================================================= */
 let lights = null;
-const Room = { group: null, portal: null, gate: null, portalRing: null, portalDisc: null, portalLight: null, hazards: [], obstacles: [], torchFlames: [], flameLights: [], biome: null, cfg: null, portalOpen: false, portalT: 0 };
+const Room = { group: null, portal: null, gate: null, portalRing: null, portalDisc: null, portalLight: null, hazards: [], obstacles: [], pits: [], torchFlames: [], flameLights: [], biome: null, cfg: null, portalOpen: false, portalT: 0 };
 
 function initLights() {
   if (!HAS_GL || !scene || lights) return;
@@ -1746,6 +1778,7 @@ function clearRoom3D() {
   }
   Room.hazards = [];
   Room.obstacles = [];
+  Room.pits = [];
   Room.torchFlames = [];
   Room.flameLights = [];
   Room.portal = null; Room.gate = null; Room.portalRing = null; Room.portalDisc = null;
@@ -2218,9 +2251,14 @@ function buildObstacles(G, cfg, roomIdx) {
     ruins:  ['pillar', 'ruinWall', 'rock', 'pillar', 'ruinWall'],
     shrine: ['shrinePillar', 'crystal', 'ruinWall', 'shrinePillar', 'crystal']
   })[b.key] || ['rock', 'crate'];
-  const count = Math.min(12, 8 + Math.floor(rng() * 3) + (roomIdx === 4 ? 1 : 0));
+  // 전투 방은 직접 설계한 배치(물웅덩이·구덩이 포함) 중 하나를 쓰고, 가끔은 예전처럼 무작위로 놓는다
+  if (Game.roomType === 'battle') {
+    const pick = Math.floor(rng() * (ROOM_LAYOUTS.length + 1));
+    if (pick < ROOM_LAYOUTS.length) { buildLayout(G, b, kinds, ROOM_LAYOUTS[pick], rng); return; }
+  }
+  const count = Math.min(12, 8 + Math.floor(rng() * 3) + (Game.roomType === 'final' ? 1 : 0));
   const placed = [];
-  const special = Game.roomType === 'special' || roomIdx === 2;
+  const special = Game.roomType === 'special';
   const okPos = (x, z, r) => {
     if (Math.abs(x) < 1.55) return false;      // 중앙 통로 확보
     if (Math.abs(x) > ROOM.hw - 0.45 - r) return false;
@@ -2252,6 +2290,76 @@ function buildObstacles(G, cfg, roomIdx) {
     placed.push(rec);
     Room.obstacles.push(rec);
   }
+}
+
+/* ---------- 설계된 방 배치 ----------
+   o: [x, z] 장애물 (화살·탄을 막고 못 지나감)
+   p: [x, z, 반지름] 물웅덩이/구덩이 (걸어서는 못 건너지만 화살·탄은 그 위로 날아감 · 날아다니는 적은 건넘)
+   x는 -1(왼쪽 벽)~1(오른쪽 벽), z는 -1(포탈 쪽)~1(입구 쪽) */
+const ROOM_LAYOUTS = [
+  { name: '기둥 복도',   o: [[-.75, -.6], [.75, -.6], [-.75, -.15], [.75, -.15], [-.75, .3], [.75, .3]] },
+  { name: '중앙 연못',   p: [[0, -.05, 1.15]], o: [[-.8, -.7], [.8, -.7], [-.8, .6], [.8, .6]] },
+  { name: '지그재그 물길', p: [[-.5, -.55, .85], [.5, -.05, .85], [-.5, .45, .85]], o: [[.8, -.6], [-.8, 0], [.8, .5]] },
+  { name: '가로 벽',     o: [[-.85, -.15], [-.55, -.15], [.55, -.15], [.85, -.15]], p: [[-.6, .5, .7], [.6, .5, .7], [0, -.7, .75]] },
+  { name: '쌍둥이 연못', p: [[0, -.5, .9], [0, .42, .9]], o: [[-.82, -.05], [.82, -.05]] },
+  { name: '네 개의 섬',  p: [[-.55, -.4, .7], [.55, -.4, .7], [-.55, .35, .7], [.55, .35, .7]], o: [[0, -.02]] },
+  { name: '모서리 요새', o: [[-.82, -.75], [.82, -.75], [-.82, .62], [.82, .62], [0, -.35]], p: [[-.5, .1, .7], [.5, .1, .7]] }
+];
+const LX = nx => nx * (ROOM.hw - 0.85);
+const LZ = nz => nz * (ROOM.hl - 3.2) - 0.3;
+function buildLayout(G, b, kinds, lay, rng) {
+  (lay.p || []).forEach(([nx, nz, r]) => addPit(G, b, LX(nx), LZ(nz), r));
+  (lay.o || []).forEach(([nx, nz]) => {
+    const kind = kinds[Math.floor(rng() * kinds.length)];
+    const info = OBSTACLE_INFO[kind];
+    const x = LX(nx), z = LZ(nz);
+    const mesh = makeObstacleMesh(kind, Math.floor(rng() * 4));
+    mesh.position.set(x, 0, z);
+    G.add(mesh);
+    Room.obstacles.push({ x, z, r: info.r, h: info.h, kind, mesh });
+  });
+}
+const PIT_STYLE = {
+  forest: { edge: '#2f6b3a', fill: '#1f6fa8', deep: '#0d3a63', glow: '#7fd8ff' },
+  beach:  { edge: '#c9a56a', fill: '#2aa3c9', deep: '#0b5a80', glow: '#9ff0ff' },
+  cave:   { edge: '#2b3a55', fill: '#0b1222', deep: '#02050c', glow: '#6be3f0' },
+  ruins:  { edge: '#6d6450', fill: '#2a2418', deep: '#0c0a06', glow: '#ffb35a' },
+  shrine: { edge: '#4f6f97', fill: '#0e1430', deep: '#04060f', glow: '#b784ff' }
+};
+function addPit(G, b, x, z, r) {
+  const st = PIT_STYLE[b.key] || PIT_STYLE.forest;
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  const edge = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({ color: new THREE.Color(st.edge), toneMapped: false }));
+  edge.rotation.x = -Math.PI / 2; edge.scale.set(r + 0.12, r + 0.12, 1); edge.position.y = 0.028; grp.add(edge);
+  const fill = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({ color: new THREE.Color(st.fill), toneMapped: false }));
+  fill.rotation.x = -Math.PI / 2; fill.scale.set(r, r, 1); fill.position.y = 0.032; grp.add(fill);
+  const deep = new THREE.Mesh(GEO.disc, new THREE.MeshBasicMaterial({ color: new THREE.Color(st.deep), transparent: true, opacity: 0.85, toneMapped: false }));
+  deep.rotation.x = -Math.PI / 2; deep.scale.set(r * 0.62, r * 0.62, 1); deep.position.y = 0.036; grp.add(deep);
+  const ring = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: new THREE.Color(st.glow), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; ring.scale.set(r * 0.98, r * 0.98, 1); ring.position.y = 0.04; grp.add(ring);
+  G.add(grp);
+  Room.pits.push({ x, z, r, group: grp, ring, phase: Math.random() * 6.28 });
+}
+function pitAt(x, z, pad) {
+  pad = pad || 0;
+  for (const p of Room.pits) {
+    const rr = p.r + pad, dx = x - p.x, dz = z - p.z;
+    if (dx * dx + dz * dz < rr * rr) return p;
+  }
+  return null;
+}
+function pushOutPits(x, z, r) {
+  for (let it = 0; it < 2; it++) {
+    for (const p of Room.pits) {
+      const dx = x - p.x, dz = z - p.z, rr = p.r + r, d2 = dx * dx + dz * dz;
+      if (d2 < rr * rr) {
+        const d = Math.sqrt(d2) || 0.0001;
+        x = p.x + (dx / d) * rr; z = p.z + (dz / d) * rr;
+      }
+    }
+  }
+  return { x, z };
 }
 
 function obstacleAt(x, z, pad) {
@@ -2295,7 +2403,7 @@ function buildHazards(G, cfg, roomIdx) {
   const b = BIOME_BY_KEY[cfg.biome] || BIOMES[0];
   const type = b.hazard;
   const rng = mulberry32((cfg.id * 7919 + roomIdx * 131 + 17) >>> 0);
-  const count = roomIdx === 4 ? 2 : (roomIdx === 2 ? 2 : 3 + (rng() < 0.5 ? 1 : 0));
+  const count = Game.roomType === 'final' ? 2 : (Game.roomType === 'special' ? 2 : (Room.pits.length ? 2 : 3 + (rng() < 0.5 ? 1 : 0)));
   const used = [];
   const tryPos = (idx) => {
     for (let t = 0; t < 70; t++) {
@@ -2308,6 +2416,7 @@ function buildHazards(G, cfg, roomIdx) {
       if (Math.hypot(x, z - (ROOM.hl - 1.85)) < r + 1.25) continue;   // 입구
       if (Math.hypot(x, z + (ROOM.hl - 0.4)) < r + 1.35) continue;  // 포탈
       if (Room.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 0.3)) continue;
+      if (Room.pits.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 0.4)) continue;
       if (used.some(u => Math.hypot(u.x - x, u.z - z) < u.r + r + 0.6)) continue;
       return { x, z, r };
     }
@@ -2351,6 +2460,7 @@ function buildHazards(G, cfg, roomIdx) {
 
 /* 방 상태 업데이트 (포탈 회전, 횃불, 장판 맥동) */
 function updateRoomFX(dt, t) {
+  for (const p of Room.pits) { if (p.ring) p.ring.material.opacity = 0.4 + Math.sin(t * 2.2 + p.phase) * 0.18; }
   if (Room.portal && Room.portal.visible) {
     Room.portalT += dt;
     if (Room.portalDisc) Room.portalDisc.rotation.z -= dt * 2.2;
@@ -3313,7 +3423,9 @@ function spawnTelegraphLine(x, z, dx, dz, len, width, dur, color) {
     g.add(e);
   });
   g.position.set(x, 0, z);
-  g.rotation.y = Math.atan2(dx, dz);
+  // 선은 로컬 -z 쪽으로 뻗어 있으므로 반 바퀴 더 돌려야 (dx,dz) 방향을 가리킨다
+  // (예전에는 보스 돌진·브레스 예고선이 공격 반대쪽으로 그려졌음)
+  g.rotation.y = Math.atan2(dx, dz) + Math.PI;
   scene.add(g);
   FX.tele.push({ g, type: 'line', dur, t: 0, fill, fillMat, edgeMat, color: col });
   return g;
@@ -3516,7 +3628,8 @@ function updateRoomHud() {
   }
   const lbl = $('roomLabel');
   if (lbl && Game.stage) {
-    const names = { battle: '전투의 방', special: specialRoomName(Game.roomSpecial), final: Game.stage.boss ? '보스의 방' : '수호자의 방' };
+    const cur = Game.rooms[Game.roomIdx] || {};
+    const names = { battle: ROOM_VARIANT_NAME[cur.variant] || '전투의 방', special: specialRoomName(Game.roomSpecial), final: Game.stage.boss ? '보스의 방' : '수호자의 방' };
     lbl.textContent = `${Game.roomIdx + 1}/${Game.rooms.length} · ${names[Game.roomType] || '전투의 방'} · ${Game.stage.biomeLabel}`;
   }
 }
@@ -3589,7 +3702,7 @@ function updateStageInfo() {
   if (!sel || !info) return;
   const st = STAGE_BY_ID[parseInt(sel.value, 10) || 1] || STAGES[0];
   const sp = st.special === 'angel' ? '천사의 방' : (st.special === 'demon' ? '악마의 방' : '행운 룰렛 방');
-  info.innerHTML = `5개의 방 · 중간에 <b style="color:#ffe9b0">${sp}</b> · 마지막은 <b style="color:${st.boss ? '#ff9e9e' : '#ffe9b0'}">${st.boss ? '보스 방' : '수호자의 방'}</b> · 몬스터 체력 ${st.enemyHp}`;
+  info.innerHTML = `${st.roomCount}개의 방 · 중간에 <b style="color:#ffe9b0">${sp}</b> · 마지막은 <b style="color:${st.boss ? '#ff9e9e' : '#ffe9b0'}">${st.boss ? '보스 방' : '수호자의 방'}</b> · 몬스터 체력 ${st.enemyHp}`;
 }
 
 let shopTab = 'gear';
@@ -3608,9 +3721,9 @@ function closeShop() {
 }
 function slotName(item) { return item.slot === 'weapon' ? '무기' : (item.slot === 'armor' ? '방어' : '부적'); }
 const SLOT_IMG_SRC = {
-  weapon: 'shop-weapon.png',
-  armor: 'shop-armor.png',
-  charm: 'shop-charm.png'
+  weapon: 'shop-weapon.webp',
+  armor: 'shop-armor.webp',
+  charm: 'shop-charm.webp'
 };
 function gearIconSvg(slot) {
   if (slot === 'weapon') {
@@ -4113,14 +4226,27 @@ function clearGameEntities() {
   updateBossHud();
 }
 
+/* 스테이지 방 구성 — 단계마다 방 수와 순서가 달라진다.
+   전투 방 종류: normal(보통) · wave(두 무리로 나눠 나옴) · elite(수는 적고 엘리트가 여럿) · swarm(약한 적이 많이) */
+const ROOM_VARIANT_NAME = { normal: '전투의 방', wave: '연속 습격의 방', elite: '정예의 방', swarm: '떼거리의 방' };
 function makeRoomPlan(stage) {
-  return [
-    { type: 'battle' },
-    { type: 'battle' },
-    { type: 'special', special: stage.special },
-    { type: 'battle' },
-    { type: 'final' }
-  ];
+  const n = stage.roomCount || 5;
+  const rng = mulberry32((stage.id * 977 + 13) >>> 0);
+  const battles = n - 2;                       // 특수방 1 + 마지막 방 1을 뺀 전투 방 수
+  const specialAt = 1 + Math.floor(rng() * Math.max(1, battles - 1)); // 첫 방 뒤 ~ 마지막 전투 방 앞
+  const variants = [];
+  for (let i = 0; i < battles; i++) variants.push('normal');
+  if (stage.id >= 2) variants[battles - 1] = stage.id % 2 === 0 ? 'elite' : 'wave';
+  if (stage.id >= 4 && battles >= 2) variants[Math.floor(rng() * (battles - 1))] = rng() < 0.5 ? 'swarm' : 'wave';
+  if (stage.id >= 12 && battles >= 4) variants[1] = 'elite';
+  const plan = [];
+  let bi = 0;
+  for (let i = 0; i < n - 1; i++) {
+    if (i === specialAt) plan.push({ type: 'special', special: stage.special });
+    else plan.push({ type: 'battle', variant: variants[bi++] || 'normal' });
+  }
+  plan.push({ type: 'final' });
+  return plan;
 }
 
 function buildSpecialCenter(type) {
@@ -4189,6 +4315,7 @@ function enterRoom(idx, first) {
   Game.transitioning = false;
   Game.eventShown = false;
   Game.eventPendingAt = 0;
+  Game.pendingWave = null;
   clearGameEntities();
   buildRoom(Game.stage, idx);
   const hint = $('portalHint'); if (hint) hint.classList.add('hidden');
@@ -4212,7 +4339,8 @@ function enterRoom(idx, first) {
     spawnBoss();
   } else {
     spawnRoomEnemies(Game.stage, idx);
-    showBanner(`${idx + 1}번째 방 · 몬스터를 모두 처치하세요!`, 2200);
+    const vn = { wave: ' · 적이 두 무리로 와요!', elite: ' · 강한 정예가 기다려요!', swarm: ' · 약한 적이 우르르!' }[plan.variant] || ' · 몬스터를 모두 처치하세요!';
+    showBanner(`${idx + 1}번째 방${vn}`, 2200);
   }
   updateRoomHud();
   updateHud();
@@ -4234,6 +4362,7 @@ function pickSpawnPositions(n) {
     if (Math.hypot(x - Game.px, z - Game.pz) < 2.6) continue;
     if (Room.hazards.some(h => Math.hypot(h.x - x, h.z - z) < h.r + 0.45)) continue;
     if (Room.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.55)) continue;
+    if (Room.pits.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.5)) continue;
     if (pts.some(p => Math.hypot(p.x - x, p.z - z) < 0.92)) continue;
     pts.push({ x, z });
   }
@@ -4243,14 +4372,53 @@ function pickSpawnPositions(n) {
 
 function spawnRoomEnemies(stage, idx) {
   const kinds = BIOME_MOBS[stage.biome] || BIOME_MOBS.forest;
-  let count = stage.mobsPerRoom + (idx === 3 ? 2 : 0);
-  count = Math.min(18, count);
-  const positions = pickSpawnPositions(count);
+  const variant = (Game.rooms[idx] && Game.rooms[idx].variant) || 'normal';
+  let count = Math.min(18, stage.mobsPerRoom + (idx === Game.rooms.length - 2 ? 2 : 0));
+  let eliteN = stage.id >= 3 ? 1 : 0;
+  let weak = false;
+  if (variant === 'elite') { count = Math.max(3, Math.ceil(count * 0.45)); eliteN = stage.id >= 20 ? 3 : 2; }
+  if (variant === 'swarm') { count = Math.min(22, Math.round(count * 1.45)); weak = true; }
+  // 이 방의 적 목록 — 지역별 '행동이 다른 적'을 단계에 맞춰 섞는다
+  const local = ((stage.id - 1) % 10) + 1;
+  const spec = BIOME_SPECIAL[stage.biome] || [];
+  const nSpecKinds = stage.id === 1 ? 0 : (stage.id <= 10 ? (local >= 4 ? 2 : 1) : 2);
+  const specCount = nSpecKinds ? Math.max(1, Math.round(count * (stage.id < 6 ? 0.25 : 0.35))) : 0;
+  const caps = { turret: 2, bomber: 3, burrower: 3 };
+  const used = {};
+  const roster = [];
   for (let i = 0; i < count; i++) {
-    const kind = kinds[(i + idx * 2 + stage.id) % kinds.length];
-    const elite = stage.id >= 3 && i === count - 1;
-    spawnEnemy(kind, positions[i].x, positions[i].z, { elite });
+    let kind = kinds[(i + idx * 2 + stage.id) % kinds.length];
+    if (i < specCount) {
+      const k = spec[i % nSpecKinds];
+      if (k && (used[k] || 0) < (caps[k] || 99)) { kind = k; used[k] = (used[k] || 0) + 1; }
+    }
+    roster.push({ kind, elite: i >= count - eliteN, weak });
   }
+  // 섞기 (특수 적이 한쪽에 몰리지 않게)
+  for (let i = roster.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [roster[i], roster[j]] = [roster[j], roster[i]]; }
+  let now = roster;
+  Game.pendingWave = null;
+  if (variant === 'wave' && roster.length >= 4) {
+    const firstN = Math.ceil(roster.length * 0.55);
+    now = roster.slice(0, firstN);
+    Game.pendingWave = roster.slice(firstN);
+  }
+  spawnRoster(now);
+}
+function spawnRoster(list) {
+  const positions = pickSpawnPositions(list.length);
+  list.forEach((r, i) => spawnEnemy(r.kind, positions[i].x, positions[i].z, { elite: r.elite, weak: r.weak }));
+}
+// 연속 습격의 방: 첫 무리를 다 잡으면 다음 무리가 나온다
+function spawnPendingWave() {
+  const list = Game.pendingWave;
+  Game.pendingWave = null;
+  if (!list || !list.length) return false;
+  showBanner('⚠ 다음 무리가 몰려와요!', 1800);
+  sfx('warn');
+  Game.shake = Math.max(Game.shake, 0.25);
+  spawnRoster(list);
+  return true;
 }
 
 function spawnEnemy(kind, x, z, opts = {}) {
@@ -4258,21 +4426,26 @@ function spawnEnemy(kind, x, z, opts = {}) {
   if (!HAS_GL || !scene) return null;
   const stage = Game.stage;
   const elite = !!opts.elite;
-  const hp = Math.round(stage.enemyHp * mob.hpMul * (elite ? 2.4 : 1));
-  const atk = Math.round(stage.enemyAtk * mob.atkMul * (elite ? 1.25 : 1));
-  const scale = mob.scale * (elite ? 1.28 : 1);
-  const er = mob.radius * (elite ? 1.28 : 1);
-  const safe = pushOutObstacles(x, z, er + 0.05);
+  const mini = !!opts.mini;                    // 분열 젤리가 갈라져 나온 작은 젤리
+  const sizeMul = (elite ? 1.28 : 1) * (mini ? 0.6 : 1);
+  const hp = Math.max(1, Math.round(stage.enemyHp * mob.hpMul * (elite ? 2.4 : 1) * (mini ? 0.35 : 1) * (opts.weak ? 0.55 : 1)));
+  const atk = Math.round(stage.enemyAtk * mob.atkMul * (elite ? 1.25 : 1) * (mini ? 0.7 : 1));
+  const scale = mob.scale * sizeMul;
+  const er = mob.radius * sizeMul;
+  let safe = pushOutObstacles(x, z, er + 0.05);
+  const meshKind = mob.mesh || mob.kind;
+  if (!FLYING_MESH.has(meshKind) && Room.pits.length) safe = pushOutPits(safe.x, safe.z, er + 0.05);
   x = clamp(safe.x, -ROOM.hw + er + 0.1, ROOM.hw - er - 0.1);
   z = clamp(safe.z, -ROOM.hl + er + 0.1, ROOM.hl - er - 0.1);
-  const mesh = makeMonsterMesh(mob.kind, mob.color, mob.trim, scale, elite);
+  const mesh = makeMonsterMesh(meshKind, mob.color, mob.trim, scale, elite);
   mesh.position.set(x, 0.02, z);
   mesh.scale.setScalar(0.01);
   scene.add(mesh);
   const e = {
-    id: uid++, kind: mob.kind, label: mob.label + (elite ? ' ★' : ''), x, z, r: mob.radius * (elite ? 1.28 : 1),
-    hp, maxHp: hp, atk, spd: mob.spd * (1 + stage.id * 0.003), ai: mob.ai, exp: mob.exp * (elite ? 2 : 1),
-    pts: elite ? stage.elitePts : stage.killPts, elite, isBoss: false, boss: null,
+    id: uid++, kind: mob.kind, meshKind, flying: FLYING_MESH.has(meshKind) && mob.ai !== 'turret', label: mob.label + (elite ? ' ★' : ''), x, z, r: er,
+    hp, maxHp: hp, atk, spd: mob.spd * (1 + stage.id * 0.003) * (mini ? 1.25 : 1), ai: mob.ai, exp: mini ? 0.5 : mob.exp * (elite ? 2 : 1),
+    pts: mini ? 1 : (elite ? stage.elitePts : stage.killPts), elite, isBoss: false, boss: null,
+    split: mini ? 0 : (mob.split || 0), mini, st: 'walk', stT: 0, tgtX: 0, tgtZ: 0, hidden: false, pat: 0,
     mesh, rig: mesh.userData.rig, mats: mesh.userData.mats, bodyMat: mesh.userData.bodyMat,
     baseColor: new THREE.Color(mob.color), flashMats: [mesh.userData.bodyMat],
     alive: true, spawnT: 0.35, scaleTarget: scale, hitFlash: 0, knockX: 0, knockZ: 0,
@@ -4344,6 +4517,7 @@ function openPortal() {
 }
 function onRoomCleared() {
   if (Game.portalOpen || !Game.inRun || Game.roomType === 'special') return;
+  if (Game.roomType === 'battle' && spawnPendingWave()) return;
   const heal = Math.round(Game.maxHp * Game.regenBonus);
   if (heal > 0) healPlayer(heal);
   openPortal();
@@ -4424,7 +4598,7 @@ function spawnDmgNum(x, y, z, val, cls) {
 function nearestEnemy(x, z, maxDist, excludeSet) {
   let best = null, bd = maxDist ? maxDist * maxDist : 1e9;
   for (const e of Game.enemies) {
-    if (!e.alive || e.spawnT > 0.2) continue;
+    if (!e.alive || e.spawnT > 0.2 || e.hidden) continue;
     if (excludeSet && excludeSet.has(e.id)) continue;
     const d = dist2(x, z, e.x, e.z);
     if (d < bd) { bd = d; best = e; }
@@ -4441,15 +4615,24 @@ function hitEnemy(e, dmg, opts = {}) {
     spawnDmgNum(e.x, e.isBoss ? 2.0 : (e.r + 0.95), e.z, (opts.crit ? '★' : '') + d, opts.crit ? 'crit' : '');
     sfx(opts.crit ? 'crit' : 'enemyHit');
     spawnParticles(e.x, e.isBoss ? 1.3 : 0.7, e.z, opts.color || '#ffe08a', opts.crit ? 5 : 3, { speed: 2.0, size: 0.26, life: 0.35 });
-    if (opts.knock && !e.isBoss) { e.knockX += (opts.dx || 0) * opts.knock; e.knockZ += (opts.dz || 0) * opts.knock; }
+    if (opts.knock && !e.isBoss && e.ai !== 'turret') { e.knockX += (opts.dx || 0) * opts.knock; e.knockZ += (opts.dz || 0) * opts.knock; }
     Game.burstCharge = Math.min(100, Game.burstCharge + 0.45);
   }
   if (e.isBoss) updateBossHud();
   if (e.hp <= 0) killEnemy(e);
 }
-function killEnemy(e) {
+function killEnemy(e, opts = {}) {
   if (!e.alive) return;
   e.alive = false;
+  e.hidden = false;
+  // 분열 젤리: 작은 젤리 둘로 갈라진다 (보스가 쓰러져 정리될 때는 갈라지지 않음)
+  if (e.split > 0 && !opts.noSplit && Game.inRun) {
+    for (let i = 0; i < e.split; i++) {
+      const a = (i / e.split) * Math.PI * 2 + Math.random() * 0.6;
+      const m = spawnEnemy(e.kind, e.x + Math.cos(a) * 0.45, e.z + Math.sin(a) * 0.45, { mini: true });
+      if (m) { m.knockX = Math.cos(a) * 3.2; m.knockZ = Math.sin(a) * 3.2; m.spawnT = 0.2; }
+    }
+  }
   Game.kills++;
   Game.runPts += e.pts;
   Game.burstCharge = Math.min(100, Game.burstCharge + (e.isBoss ? 40 : 5));
@@ -4476,7 +4659,7 @@ function killEnemy(e) {
     sfx('bossKill');
     showBanner('👑 보스 격파!', 2600);
     // 남은 부하 정리
-    Game.enemies.slice().forEach(m => { if (m.alive && !m.isBoss) killEnemy(m); });
+    Game.enemies.slice().forEach(m => { if (m.alive && !m.isBoss) killEnemy(m, { noSplit: true }); });
     after(1.0, () => { if (Game.inRun && Game.roomIdx === Game.rooms.length - 1 && !Game.portalOpen) onRoomCleared(); });
     updateHud();
     return;
@@ -4562,12 +4745,28 @@ function spawnPlayerArrow(ang, dmg, opts = {}) {
     radius: 0.18 * (opts.size || 1), godBlasted: false
   });
 }
-function spawnEnemyBullet(x, z, dx, dz, speed, dmg, style = 'purple', radius = 0.16) {
+function spawnEnemyBullet(x, z, dx, dz, speed, dmg, style = 'purple', radius = 0.16, opts = {}) {
   const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
   if (!HAS_GL || !scene) return;
   const mesh = acquireBullet(style);
   mesh.position.set(x, 0.78, z);
-  Game.bullets.push({ mesh, x, z, dx, dz, speed, dmg, radius, life: 4.5, style });
+  // bounce: 벽에 튕기는 횟수 · accel: 초당 속도 변화(느리게 나와서 빨라지는 탄 등)
+  Game.bullets.push({ mesh, x, z, dx, dz, speed, dmg, radius, life: opts.life || 4.5, style, bounce: opts.bounce || 0, accel: opts.accel || 0, maxSpeed: opts.maxSpeed || 9 });
+}
+// n발을 원형으로 (offset: 시작 각도)
+function fireRingAt(x, z, n, speed, dmg, style, offset = 0, opts) {
+  for (let i = 0; i < n; i++) {
+    const a = offset + (i / n) * Math.PI * 2;
+    spawnEnemyBullet(x, z, Math.sin(a), Math.cos(a), speed, dmg, style, 0.16, opts);
+  }
+}
+// 조준 방향으로 부채꼴 n발 (spread: 탄 사이 각도)
+function fireFanAt(x, z, n, spread, speed, dmg, style, opts) {
+  const base = Math.atan2(Game.px - x, Game.pz - z);
+  for (let i = 0; i < n; i++) {
+    const a = base + (i - (n - 1) / 2) * spread;
+    spawnEnemyBullet(x, z, Math.sin(a), Math.cos(a), speed, dmg, style, 0.16, opts);
+  }
 }
 function updateArrows(dt) {
   for (let i = Game.arrows.length - 1; i >= 0; i--) {
@@ -4604,7 +4803,7 @@ function updateArrows(dt) {
       }
       if (!dead) {
         for (const e of Game.enemies) {
-          if (!e.alive || a.hit.has(e.id) || e.spawnT > 0.25) continue;
+          if (!e.alive || a.hit.has(e.id) || e.spawnT > 0.25 || e.hidden) continue;
           const rr = e.r + a.radius;
           if (dist2(a.x, a.z, e.x, e.z) < rr * rr) {
             a.hit.add(e.id);
@@ -4636,7 +4835,13 @@ function updateBullets(dt) {
     const b = Game.bullets[i];
     b.life -= dt;
     const b0x = b.x, b0z = b.z;
+    if (b.accel) b.speed = clamp(b.speed + b.accel * dt, 0.6, b.maxSpeed);
     b.x += b.dx * b.speed * dt; b.z += b.dz * b.speed * dt;
+    if (b.bounce > 0) {   // 벽에 튕기는 탄
+      const bx = ROOM.hw - 0.12, bz = ROOM.hl - 0.12;
+      if (Math.abs(b.x) > bx) { b.dx = -b.dx; b.x = clamp(b.x, -bx, bx); b.bounce--; }
+      else if (Math.abs(b.z) > bz) { b.dz = -b.dz; b.z = clamp(b.z, -bz, bz); b.bounce--; }
+    }
     let dead = b.life <= 0 || Math.abs(b.x) > ROOM.hw + 0.2 || Math.abs(b.z) > ROOM.hl + 0.2;
     if (!dead && Room.obstacles.length) {
       const hitO = segObstacle(b0x, b0z, b.x, b.z, b.radius * 0.6);
@@ -4859,6 +5064,10 @@ function updatePlayer(dt) {
     const pushed = pushOutObstacles(Game.px, Game.pz, r);
     Game.px = pushed.x; Game.pz = pushed.z;
   }
+  if (Room.pits.length) {   // 물웅덩이·구덩이는 걸어서(대시로도) 못 건넌다
+    const pushed = pushOutPits(Game.px, Game.pz, r);
+    Game.px = pushed.x; Game.pz = pushed.z;
+  }
   Game.px = clamp(Game.px, -ROOM.hw + r, ROOM.hw - r);
   const northLimit = Game.portalOpen ? (Math.abs(Game.px) < 0.74 ? -ROOM.hl - 0.2 : -ROOM.hl + 0.95) : -ROOM.hl + 0.95;
   Game.pz = clamp(Game.pz, northLimit, ROOM.hl - 1.65);
@@ -5044,10 +5253,24 @@ function updateEnemies(dt) {
       e.mesh.position.set(e.x, 0.02 + Math.sin(Game.time * 30 + e.bob) * 0.01, e.z);
       continue;
     }
-    let mvx = 0, mvz = 0;
+    let mvx = 0, mvz = 0, spdMul = 1, sinkY = 0;
     const dx = Game.px - e.x, dz = Game.pz - e.z;
     const dist = Math.hypot(dx, dz) || 0.001;
     const spd = e.spd * timeSlowMul * (e.slowT > 0 ? e.slowMul : 1);
+    const late = Game.stage && Game.stage.id >= 16;
+    // 다른 적과 겹치지 않게 밀어내기 + 몸통 박치기 피해
+    const separate = () => {
+      for (const o of Game.enemies) {
+        if (o === e || !o.alive || o.hidden) continue;
+        const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz);
+        if (od > 0.001 && od < e.r + o.r + 0.14) { mvx += (ox / od) * 0.9; mvz += (oz / od) * 0.9; }
+      }
+      const ml = Math.hypot(mvx, mvz) || 1; mvx /= ml; mvz /= ml;
+    };
+    const touch = (mul) => {
+      e.touchCd -= dt;
+      if (dist < e.r + 0.30 && e.touchCd <= 0) { e.touchCd = 0.85; damagePlayer(Math.round(e.atk * (mul || 0.9))); }
+    };
     if (e.ai === 'ranged') {
       e.atkCd -= dt;
       if (dist < 1.85) { mvx = -dx / dist; mvz = -dz / dist; }
@@ -5059,31 +5282,125 @@ function updateEnemies(dt) {
       if (e.atkCd <= 0) {
         e.atkCd = 2.5 / timeSlowMul;
         const ang = Math.atan2(Game.px - e.x, Game.pz - e.z);
-        spawnEnemyBullet(e.x, e.z, Math.sin(ang), Math.cos(ang), 4.4, e.atk * 0.85, 'purple');
-        if (e.elite) {
-          spawnEnemyBullet(e.x, e.z, Math.sin(ang + 0.3), Math.cos(ang + 0.3), 4.1, e.atk * 0.78, 'purple');
-          spawnEnemyBullet(e.x, e.z, Math.sin(ang - 0.3), Math.cos(ang - 0.3), 4.1, e.atk * 0.78, 'purple');
+        if (late && Math.random() < 0.4) {
+          // 16단계부터: 가끔 벽에 한 번 튕기는 3갈래 탄
+          fireFanAt(e.x, e.z, 3, 0.32, 4.0, Math.round(e.atk * 0.78), 'purple', { bounce: 1 });
+        } else {
+          spawnEnemyBullet(e.x, e.z, Math.sin(ang), Math.cos(ang), 4.4, e.atk * 0.85, 'purple');
+          if (e.elite) {
+            spawnEnemyBullet(e.x, e.z, Math.sin(ang + 0.3), Math.cos(ang + 0.3), 4.1, e.atk * 0.78, 'purple');
+            spawnEnemyBullet(e.x, e.z, Math.sin(ang - 0.3), Math.cos(ang - 0.3), 4.1, e.atk * 0.78, 'purple');
+          }
         }
         sfx('event');
       }
+    } else if (e.ai === 'turret') {
+      // 포탑: 움직이지 않고 십자 → 나선 → 조준 부채꼴을 번갈아 쏜다
+      e.atkCd -= dt * timeSlowMul;
+      if (e.atkCd <= 0) {
+        const dmg = Math.round(e.atk * 0.75);
+        e.pat = (e.pat + 1) % 3;
+        if (e.pat === 0) {
+          fireRingAt(e.x, e.z, e.elite ? 8 : 4, 3.4, dmg, 'cyan', (e.id % 2) * Math.PI / 4);
+          e.atkCd = 2.2;
+        } else if (e.pat === 1) {
+          const base = Math.random() * Math.PI * 2;
+          for (let k = 0; k < 7; k++) after(k * 0.1, () => { if (e.alive && Game.inRun) fireRingAt(e.x, e.z, e.elite ? 3 : 2, 3.0, dmg, 'cyan', base + k * 0.42); });
+          e.atkCd = 2.8;
+        } else {
+          fireFanAt(e.x, e.z, e.elite ? 5 : 3, 0.26, 4.2, dmg, 'cyan');
+          e.atkCd = 2.0;
+        }
+        spawnRingFX(e.x, e.z, 0.7, '#7fe6ff', 0.25);
+        sfx('event');
+      }
+    } else if (e.ai === 'charger') {
+      // 돌진형: 걷다가 → 멈춰서 빨간 줄로 예고 → 그 방향으로 돌진 → 잠깐 쉼
+      e.stT -= dt;
+      if (e.st === 'walk') {
+        mvx = dx / dist; mvz = dz / dist; spdMul = 0.75; separate(); touch();
+        e.atkCd -= dt;
+        if (e.atkCd <= 0 && dist < 6.5) {
+          e.st = 'aim'; e.stT = 0.7; e.tgtX = dx / dist; e.tgtZ = dz / dist;
+          spawnTelegraphLine(e.x, e.z, e.tgtX, e.tgtZ, 6.5, e.r * 2 + 0.25, 0.7, '#ff4d4d');
+          sfx('warn');
+        }
+      } else if (e.st === 'aim') {
+        sinkY = Math.sin(Game.time * 40) * 0.02;
+        if (e.stT <= 0) { e.st = 'dash'; e.stT = 0.5; e.dashHit = false; sfx('dash'); }
+      } else if (e.st === 'dash') {
+        mvx = e.tgtX; mvz = e.tgtZ; spdMul = 9.5 / Math.max(0.3, e.spd);
+        if (Math.random() < 0.5) spawnParticles(e.x, 0.5, e.z, '#ffb0a0', 1, { speed: 1, size: 0.25, life: 0.25 });
+        if (!e.dashHit && dist < e.r + 0.42) { e.dashHit = true; damagePlayer(Math.round(e.atk * 1.2)); }
+        if (e.stT <= 0) { e.st = 'rest'; e.stT = 0.8; }
+      } else if (e.stT <= 0) { e.st = 'walk'; e.atkCd = 1.8 + Math.random() * 1.2; }
+    } else if (e.ai === 'bomber') {
+      // 자폭형: 빠르게 다가와 멈추고 → 원으로 예고 → 터진다 (스스로 쓰러짐)
+      e.stT -= dt;
+      if (e.st === 'walk') {
+        mvx = dx / dist; mvz = dz / dist;
+        mvx += Math.cos(Game.time * 3 + e.bob) * 0.3;
+        separate();
+        if (dist < 1.15) { e.st = 'fuse'; e.stT = 0.8; spawnTelegraphCircle(e.x, e.z, 1.3, 0.8, '#ff7a3c'); sfx('warn'); }
+      } else {
+        e.hitFlash = Math.max(e.hitFlash, Math.sin(Game.time * 34) > 0 ? 0.06 : 0);
+        e.mesh.scale.setScalar(e.scaleTarget * (1 + (0.8 - Math.max(0, e.stT)) * 0.35));
+        if (e.stT <= 0) {
+          spawnRingFX(e.x, e.z, 1.3, '#ff7a3c', 0.4);
+          spawnParticles(e.x, 0.6, e.z, '#ffb35a', 12, { speed: 3.2, size: 0.36, life: 0.45 });
+          Game.shake = Math.max(Game.shake, 0.35);
+          sfx('explode');
+          if (dist2(Game.px, Game.pz, e.x, e.z) < 1.3 * 1.3) damagePlayer(Math.round(e.atk * 1.0));
+          e.pts = 0; e.exp = 0.01;
+          killEnemy(e);
+          continue;
+        }
+      }
+    } else if (e.ai === 'burrow') {
+      // 땅속형: 걷다가 → 땅속으로 숨고(화살이 안 맞음) → 매튜 근처에서 솟아오르며 탄을 퍼뜨림
+      e.stT -= dt;
+      if (e.st === 'walk') {
+        mvx = dx / dist; mvz = dz / dist; separate(); touch();
+        e.atkCd -= dt;
+        if (e.atkCd <= 0) { e.st = 'dig'; e.stT = 0.4; spawnParticles(e.x, 0.3, e.z, '#c8a070', 8, { speed: 1.8, size: 0.3, life: 0.4 }); sfx('event'); }
+      } else if (e.st === 'dig') {
+        sinkY = -(0.4 - Math.max(0, e.stT)) * 2.2;
+        if (e.stT <= 0) {
+          e.hidden = true; e.mesh.visible = false; if (e.barEl) e.barEl.style.display = 'none';
+          let tx = Game.px, tz = Game.pz;
+          for (let t = 0; t < 20; t++) {
+            const a = Math.random() * Math.PI * 2, r = 1.3 + Math.random() * 0.9;
+            tx = clamp(Game.px + Math.cos(a) * r, -ROOM.hw + 0.6, ROOM.hw - 0.6);
+            tz = clamp(Game.pz + Math.sin(a) * r, -ROOM.hl + 0.8, ROOM.hl - 1.8);
+            if (!obstacleAt(tx, tz, e.r) && !pitAt(tx, tz, e.r) && !hazardAt(tx, tz, 0.1)) break;
+          }
+          e.tgtX = tx; e.tgtZ = tz;
+          e.st = 'under'; e.stT = 1.0;
+          spawnTelegraphCircle(tx, tz, 0.95, 1.0, '#d08a4a');
+        }
+      } else if (e.st === 'under') {
+        if (e.stT <= 0) {
+          e.x = e.tgtX; e.z = e.tgtZ;
+          e.hidden = false; e.mesh.visible = true; if (e.barEl) e.barEl.style.display = '';
+          fireRingAt(e.x, e.z, e.elite ? 10 : 6, 3.6, Math.round(e.atk * 0.8), 'orange', Math.random());
+          if (dist2(Game.px, Game.pz, e.x, e.z) < 0.95 * 0.95) damagePlayer(Math.round(e.atk * 1.1));
+          spawnParticles(e.x, 0.4, e.z, '#c8a070', 10, { speed: 2.6, size: 0.32, life: 0.45 });
+          Game.shake = Math.max(Game.shake, 0.2);
+          sfx('explode');
+          e.st = 'rest'; e.stT = 0.6;
+        }
+        e.mesh.position.set(e.x, -2, e.z);
+        continue;
+      } else if (e.stT <= 0) { e.st = 'walk'; e.atkCd = 3 + Math.random() * 1.5; }
     } else {
       mvx = dx / dist; mvz = dz / dist;
-      if (e.kind === 'bat') { mvx += Math.sin(Game.time * 4 + e.bob) * 0.55; mvz += Math.cos(Game.time * 3.3 + e.bob) * 0.3; }
-      if (e.kind === 'imp') { mvx += Math.cos(Game.time * 3 + e.bob) * 0.35; }
-      for (const o of Game.enemies) {
-        if (o === e || !o.alive) continue;
-        const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz);
-        if (od > 0.001 && od < e.r + o.r + 0.14) { mvx += (ox / od) * 0.9; mvz += (oz / od) * 0.9; }
-      }
-      const ml = Math.hypot(mvx, mvz) || 1; mvx /= ml; mvz /= ml;
-      e.touchCd -= dt;
-      if (dist < e.r + 0.30 && e.touchCd <= 0) {
-        e.touchCd = 0.85;
-        damagePlayer(Math.round(e.atk * 0.9));
-      }
+      if (e.meshKind === 'bat') { mvx += Math.sin(Game.time * 4 + e.bob) * 0.55; mvz += Math.cos(Game.time * 3.3 + e.bob) * 0.3; }
+      if (e.meshKind === 'imp') { mvx += Math.cos(Game.time * 3 + e.bob) * 0.35; }
+      separate();
+      touch();
     }
-    let nx = e.x + (mvx * spd + e.knockX) * dt;
-    let nz = e.z + (mvz * spd + e.knockZ) * dt;
+    let nx = e.x + (mvx * spd * spdMul + e.knockX) * dt;
+    let nz = e.z + (mvz * spd * spdMul + e.knockZ) * dt;
     e.knockX *= Math.pow(0.0005, dt); e.knockZ *= Math.pow(0.0005, dt);
     if (hazardAt(nx, nz, e.r * 0.5)) {
       const h = hazardAt(nx, nz, e.r * 0.5);
@@ -5095,16 +5412,21 @@ function updateEnemies(dt) {
       const pushed = pushOutObstacles(nx, nz, e.r * 0.85);
       nx = pushed.x; nz = pushed.z;
     }
+    if (Room.pits.length && !e.flying) {   // 날지 못하는 적은 물웅덩이·구덩이를 돌아간다
+      const pushed = pushOutPits(nx, nz, e.r * 0.85);
+      if (e.st === 'dash' && (pushed.x !== nx || pushed.z !== nz)) { e.st = 'rest'; e.stT = 0.8; }
+      nx = pushed.x; nz = pushed.z;
+    }
     e.x = clamp(nx, -ROOM.hw + e.r, ROOM.hw - e.r);
     e.z = clamp(nz, -ROOM.hl + e.r, ROOM.hl - e.r);
-    const hover = (e.kind === 'bat' || e.kind === 'imp' || e.kind === 'mage') ? Math.sin(Game.time * 3 + e.bob) * 0.07 : 0;
-    e.mesh.position.set(e.x, 0.02 + hover, e.z);
-    e.mesh.rotation.y = clamp((Game.px - e.x) * 0.1, -0.28, 0.28);
-    if (e.kind === 'slime') {
-      const sq = 1 + Math.sin(Game.time * 6 + e.bob) * 0.06;
+    const hover = e.flying ? Math.sin(Game.time * 3 + e.bob) * 0.07 : 0;
+    e.mesh.position.set(e.x, 0.02 + hover + sinkY, e.z);
+    e.mesh.rotation.y = e.st === 'dash' || e.st === 'aim' ? Math.atan2(e.tgtX, e.tgtZ) : clamp((Game.px - e.x) * 0.1, -0.28, 0.28);
+    if (e.meshKind === 'slime') {
+      const sq = 1 + Math.sin(Game.time * (e.mini ? 10 : 6) + e.bob) * 0.06;
       e.mesh.scale.set(e.scaleTarget * (2 - sq) * 0.995, e.scaleTarget * sq, e.scaleTarget * (2 - sq) * 0.995);
     }
-    if (e.kind === 'bat' && e.rig.wingL) {
+    if (e.meshKind === 'bat' && e.rig.wingL) {
       const f = Math.sin(Game.time * 16 + e.bob);
       e.rig.wingL.rotation.z = 0.35 + f * 0.45;
       e.rig.wingR.rotation.z = -0.35 - f * 0.45;
@@ -5127,8 +5449,16 @@ function chooseBossAttack(e) {
     sfx('warn');
     return;
   }
+  // 지역마다 다른 보스 고유 패턴 (2페이즈에서는 더 자주, 더 거세게)
+  const sig = BOSS_SIGNATURE[Game.stage.biome];
+  if (sig && b.lastAttack !== 'sig' && Math.random() < (b.enraged ? 0.5 : 0.32)) {
+    b.lastAttack = 'sig';
+    startBossSignature(e, sig);
+    return;
+  }
   const options = b.kind === 'dragon' ? ['charge', 'ring', 'slam', 'breath'] : ['charge', 'slam', 'ring'];
   let pick = options[Math.floor(Math.random() * options.length)];
+  b.lastAttack = pick;
   if (pick === 'charge' && d < 1.9) pick = 'ring';
   if (pick === 'breath' && d > 5.2) pick = 'ring';
   b.attack = pick;
@@ -5156,6 +5486,95 @@ function chooseBossAttack(e) {
     spawnTelegraphLine(e.x, e.z, aimx, aimz, 7.5, 1.9, 0.7, '#ff7a3c');
     b.state = 'windup'; b.t = 0.7;
     sfx('warn');
+  }
+}
+/* ---------- 지역별 보스 고유 패턴 ----------
+   숲: 뿌리 덫(줄지어 솟는 가시) · 동굴: 수정 비(떨어지는 수정) · 해변: 파도 탄막(빈틈으로 피하기)
+   유적: 화염 나선 · 성전: 별빛 십자 광선 */
+const BOSS_SIGNATURE = { forest: 'roots', cave: 'crystalRain', beach: 'wave', ruins: 'spiral', shrine: 'cross' };
+const BOSS_SIG_NAME = { roots: '🌿 뿌리 덫!', crystalRain: '💎 수정 비!', wave: '🌊 파도 탄막!', spiral: '🔥 화염 나선!', cross: '✨ 별빛 십자!' };
+function bossAlive(e) { return e && e.alive && Game.inRun && Game.boss === e; }
+function startBossSignature(e, sig) {
+  const b = e.boss;
+  const fast = b.enraged;
+  const dmg = Math.round(e.atk * 0.85);
+  toast(BOSS_SIG_NAME[sig] || '');
+  sfx('warn');
+  b.attack = 'sig';
+  if (sig === 'roots') {
+    const base = Math.atan2(Game.px - e.x, Game.pz - e.z);
+    const dirs = fast ? [-0.5, 0, 0.5] : [0];
+    dirs.forEach(off => {
+      const a = base + off;
+      for (let i = 0; i < 7; i++) {
+        const px = e.x + Math.sin(a) * (1.1 + i * 1.1), pz = e.z + Math.cos(a) * (1.1 + i * 1.1);
+        if (Math.abs(px) > ROOM.hw - 0.3 || Math.abs(pz) > ROOM.hl - 0.3) break;
+        after(i * 0.14, () => { if (bossAlive(e)) spawnTelegraphCircle(px, pz, 0.75, 0.5, '#6bdc5a'); });
+        after(i * 0.14 + 0.5, () => {
+          if (!bossAlive(e)) return;
+          spawnParticles(px, 0.4, pz, '#7be36a', 6, { speed: 2.6, size: 0.3, life: 0.4 });
+          if (dist2(Game.px, Game.pz, px, pz) < 0.8 * 0.8) damagePlayer(Math.round(e.atk * 1.1));
+        });
+      }
+    });
+    b.state = 'recover'; b.t = 1.6;
+  } else if (sig === 'crystalRain') {
+    const n = fast ? 9 : 6;
+    const pts = [{ x: Game.px, z: Game.pz }];
+    for (let i = 1; i < n; i++) {
+      pts.push({ x: clamp(Game.px + (Math.random() - 0.5) * 5.5, -ROOM.hw + 0.5, ROOM.hw - 0.5), z: clamp(Game.pz + (Math.random() - 0.5) * 6, -ROOM.hl + 0.6, ROOM.hl - 1.6) });
+    }
+    pts.forEach((p, i) => {
+      const d = (i === 0 ? 0 : 0.12 * i);
+      after(d, () => { if (bossAlive(e)) spawnTelegraphCircle(p.x, p.z, 0.8, 0.9, '#6be3f0'); });
+      after(d + 0.9, () => {
+        if (!bossAlive(e)) return;
+        spawnRingFX(p.x, p.z, 0.9, '#bff6ff', 0.3);
+        spawnParticles(p.x, 0.5, p.z, '#9fefff', 6, { speed: 2.4, size: 0.28, life: 0.4 });
+        if (dist2(Game.px, Game.pz, p.x, p.z) < 0.85 * 0.85) damagePlayer(Math.round(e.atk * 1.1));
+        if (fast) fireRingAt(p.x, p.z, 4, 2.8, Math.round(dmg * 0.7), 'cyan', Math.PI / 4);
+      });
+    });
+    b.state = 'recover'; b.t = 1.0 + n * 0.12;
+  } else if (sig === 'wave') {
+    const fireWave = () => {
+      if (!bossAlive(e)) return;
+      const cols = 10, step = (ROOM.hw * 2 - 0.8) / (cols - 1);
+      const gap = Math.floor(Math.random() * (cols - 2));
+      for (let c = 0; c < cols; c++) {
+        if (c === gap || c === gap + 1) continue;
+        spawnEnemyBullet(-ROOM.hw + 0.4 + c * step, e.z + 0.9, 0, 1, 3.3, dmg, 'cyan', 0.18, { life: 6 });
+      }
+      sfx('explode');
+    };
+    spawnTelegraphLine(-ROOM.hw, e.z + 0.9, 1, 0, ROOM.hw * 2, 0.5, 0.7, '#59d8ff');
+    after(0.7, fireWave);
+    if (fast) after(1.6, fireWave);
+    b.state = 'recover'; b.t = fast ? 2.2 : 1.4;
+  } else if (sig === 'spiral') {
+    spawnTelegraphCircle(e.x, e.z, 1.4, 0.5, '#ff9a4c');
+    b.state = 'channel'; b.t = 0.5 + (fast ? 2.0 : 1.5); b.spA = Math.random() * 6.28; b.spT = 0.5;
+  } else if (sig === 'cross') {
+    const castCross = (off, tele) => {
+      const angs = [0, 1, 2, 3].map(k => off + k * Math.PI / 2);
+      angs.forEach(a => spawnTelegraphLine(e.x, e.z, Math.sin(a), Math.cos(a), 20, 0.9, tele, '#c79aff'));
+      after(tele, () => {
+        if (!bossAlive(e)) return;
+        let hit = false;
+        angs.forEach(a => {
+          const ux = Math.sin(a), uz = Math.cos(a);
+          const rx = Game.px - e.x, rz = Game.pz - e.z;
+          const along = rx * ux + rz * uz, side = Math.abs(rx * uz - rz * ux);
+          if (along > 0 && side < 0.5) hit = true;
+          for (let k = 1; k < 9; k++) spawnParticles(e.x + ux * k * 1.2, 0.6, e.z + uz * k * 1.2, '#e2c8ff', 1, { speed: 0.8, size: 0.36, life: 0.35 });
+        });
+        if (hit) damagePlayer(Math.round(e.atk * 1.15));
+        sfx('explode'); Game.shake = Math.max(Game.shake, 0.3);
+      });
+    };
+    castCross(0, 0.85);
+    if (fast) after(1.3, () => { if (bossAlive(e)) castCross(Math.PI / 4, 0.65); });
+    b.state = 'recover'; b.t = fast ? 2.4 : 1.4;
   }
 }
 function fireBossRing(e, fast) {
@@ -5190,7 +5609,11 @@ function updateBoss(e, dt, timeSlowMul) {
   if (e.spawnT > 0) { e.mesh.position.set(e.x, 0.02, e.z); return; }
   if (!b.enraged && e.hp / e.maxHp <= 0.5) {
     b.enraged = true;
-    showBanner(`🔥 ${b.name} 격노!`, 2000);
+    showBanner(`🔥 ${b.name} 2페이즈! 패턴이 거세져요`, 2200);
+    // 2페이즈 표시: 몸 주위에 붉은 기운
+    if (e.mesh && !e.enrageGlow) { const gl = makeGlow('#ff5c4c', 3.4, 0.42); gl.position.y = 1.0; e.mesh.add(gl); e.enrageGlow = gl; }
+    // 2페이즈 시작 신호탄
+    fireRingAt(e.x, e.z, 12, 3.0, Math.round(e.atk * 0.7), 'red', Math.random());
     sfx('demon'); Game.shake = 0.5;
     spawnRingFX(e.x, e.z, 2.4, '#ff5c4c', 0.6);
     spawnParticles(e.x, 1.0, e.z, '#ff7a5c', 10, { speed: 3, size: 0.4, life: 0.5 });
@@ -5282,6 +5705,18 @@ function updateBoss(e, dt, timeSlowMul) {
     }
     return;
   }
+  if (b.state === 'channel') {   // 유적 보스: 제자리에서 돌며 화염 나선 탄을 뿜는다
+    b.t -= dt; b.spT -= dt;
+    e.mesh.position.set(e.x, 0.02 + Math.sin(Game.time * 24) * 0.015, e.z);
+    e.mesh.rotation.y += dt * 6;
+    if (b.spT <= 0) {
+      b.spT = 0.09;
+      fireRingAt(e.x, e.z, fast ? 3 : 2, 3.3, Math.round(e.atk * 0.75), 'orange', b.spA);
+      b.spA += 0.33;
+    }
+    if (b.t <= 0) { e.mesh.rotation.y = 0; b.state = 'recover'; b.t = 0.8 * enr; }
+    return;
+  }
   if (b.state === 'recover') {
     b.t -= dt;
     e.mesh.position.set(e.x, 0.02, e.z);
@@ -5328,9 +5763,33 @@ function ensureMobBar(e) {
   if (e.isBoss) return;
   const el = document.createElement('div');
   el.className = 'entBar' + (e.elite ? ' elite' : '');
-  el.innerHTML = `<div class="tag">${e.label}</div><div class="track"><i class="fill"></i></div>`;
+  // 일반 적은 체력바만 (이름표가 겹쳐 화면이 복잡해서) · 엘리트만 이름을 보여 준다
+  el.innerHTML = `${e.elite ? `<div class="tag">★ ${e.label}</div>` : ''}<div class="track"><i class="fill"></i></div>`;
   floatLayer.appendChild(el);
   e.barEl = el; e.barFill = el.querySelector('.fill');
+}
+/* ---------- 매튜 머리 위 체력바 (싸우면서 화면 위쪽을 보지 않아도 되게) ---------- */
+let heroBarEl = null, heroBarFill = null, heroBarSh = null, heroBarTag = null;
+function updateHeroBar() {
+  if (!heroBarEl) {
+    heroBarEl = document.createElement('div');
+    heroBarEl.className = 'entBar hero';
+    heroBarEl.innerHTML = `<div class="tag"></div><div class="track"><i class="fill"></i><i class="sh"></i></div>`;
+    floatLayer.appendChild(heroBarEl);
+    heroBarFill = heroBarEl.querySelector('.fill'); heroBarSh = heroBarEl.querySelector('.sh'); heroBarTag = heroBarEl.querySelector('.tag');
+  }
+  const show = Game.inRun && Game.hp > 0 && Game.mode !== 'lobby';
+  heroBarEl.style.display = show ? '' : 'none';
+  if (!show) return;
+  const mx = Math.max(1, Game.maxHp), r = clamp(Game.hp / mx, 0, 1);
+  const p = projectToScreen(Game.px, 2.05, Game.pz);
+  heroBarEl.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) translate(-50%,-100%)`;
+  heroBarFill.style.width = (r * 100) + '%';
+  heroBarSh.style.width = (clamp((Game.shield || 0) / mx, 0, 1) * 100) + '%';
+  heroBarEl.classList.toggle('mid', r <= 0.5 && r > 0.25);
+  heroBarEl.classList.toggle('low', r <= 0.25);
+  const t = String(Math.max(0, Math.ceil(Game.hp)));
+  if (heroBarTag.textContent !== t) heroBarTag.textContent = t;
 }
 function removeMobBar(e) {
   if (e.barEl && e.barEl.parentNode) e.barEl.parentNode.removeChild(e.barEl);
@@ -5343,6 +5802,7 @@ function updateFloatingUI() {
     e.barEl.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) translate(-50%,-100%)`;
     if (e.barFill) e.barFill.style.width = clamp(e.hp / e.maxHp * 100, 0, 100) + '%';
   }
+  updateHeroBar();
 }
 
 /* ---------- 클리어 / 실패 ---------- */
@@ -5424,6 +5884,10 @@ function closePause() {
   const ov = $('pauseOverlay'); if (ov) ov.classList.add('hidden');
   Game.mode = 'playing';
 }
+// 앱을 나가거나 다른 탭으로 가면 전투를 자동으로 멈춘다 (돌아와서 '계속하기'로 이어서)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && Game.mode === 'playing') openPause();
+});
 /* =========================================================================
    입력 · 생일 오프닝 · 메인 루프 · 시작
    ========================================================================= */
