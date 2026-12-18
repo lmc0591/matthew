@@ -196,6 +196,8 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 .lobbyBtns{display:flex;gap:7px}
 .lobbyBtns .btnPrimary{height:56px;font-size:1.08rem}
 .lobbyMiniRow{display:flex;gap:7px}
+.resumeBtn{width:100%;height:52px;margin-bottom:7px;font-size:.98rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.resumeBtn small{display:block;font-size:.68rem;font-weight:600;opacity:.85}
 .lobbyMiniRow .btnGhost{flex:1 1 0;height:42px;font-size:.74rem;border-radius:12px}
 .tipsBox{font-size:.66rem;color:#9fc6de;line-height:1.55;background:rgba(255,255,255,.045);border:1px solid rgba(140,214,245,.14);border-radius:12px;padding:8px 10px;text-align:left}
 .tipsBox b{color:#ffe9b0}
@@ -381,6 +383,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
         <select id="stageSelect"></select>
       </div>
       <div class="stageInfo" id="stageInfo"></div>
+      <button class="btnPrimary resumeBtn hidden" id="resumeRunBtn"></button>
       <div class="lobbyBtns">
         <button class="btnGhost" id="openShopFromStart" style="flex:0 0 34%">🛒 상점<br>· 강화</button>
         <button class="btnPrimary" id="startStageBtn">매튜의 모험 시작 ▶</button>
@@ -388,6 +391,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
       <div class="lobbyMiniRow">
         <button class="btnGhost" id="openTalentFromStart">🌟 영구 재능</button>
         <button class="btnGhost" id="replayBdayBtn">🎂 생일 영상</button>
+        <button class="btnGhost" id="saveCodeBtn">💾 저장 코드</button>
       </div>
       <div class="tipsBox">
         <b>조작</b> · 왼쪽 화면을 드래그해 이동, 손을 떼면 가장 가까운 적에게 자동 사격!<br>
@@ -530,6 +534,40 @@ function persistSave() {
 }
 
 let Save = loadSave();
+
+/* 진행 중인 판 저장 — 방에 들어갈 때마다 저장해 두고, 창을 닫았다 와도 로비의 '이어하기'로 그 방부터 계속한다 */
+const RUN_KEY = 'mcb_archero_v3/run';
+function saveRun() {
+  if (!Game.inRun || !Game.stage) return;
+  const r = { v: 1, at: Date.now(), stageId: Game.stageId, roomIdx: Game.roomIdx, rooms: Game.rooms,
+    perkLv: Game.perkLv, level: Game.level, exp: Game.exp, expNeed: Game.expNeed, pendingLv: Game.pendingLv, boons: Game.boons,
+    runPts: Game.runPts, kills: Game.kills, roomsCleared: Game.roomsCleared, damageDealt: Game.damageDealt,
+    hp: Game.hp, burstCharge: Game.burstCharge };
+  try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {}
+}
+function loadRun() {
+  try {
+    const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+    if (!r || r.v !== 1 || !STAGE_BY_ID[r.stageId] || !Array.isArray(r.rooms) || !r.rooms[r.roomIdx]) return null;
+    if (r.stageId > Save.unlockedStage) return null;
+    return r;
+  } catch (e) { return null; }
+}
+function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) {} }
+
+/* 저장 코드 — 다른 기기·브라우저로 옮기거나 백업할 때 (영구 진행만, 진행 중인 판은 빼고) */
+function exportSaveCode() {
+  return 'MCB1-' + btoa(unescape(encodeURIComponent(JSON.stringify(Save))));
+}
+function importSaveCode(code) {
+  const m = String(code || '').replace(/\s+/g, '').match(/^MCB1-([A-Za-z0-9+/=]+)$/);
+  if (!m) throw new Error('코드 모양이 달라요');
+  const p = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+  if (!p || typeof p !== 'object' || !('unlockedStage' in p)) throw new Error('매튜의 모험 저장 코드가 아니에요');
+  localStorage.setItem(STORE_KEY, JSON.stringify(p));
+  Save = loadSave();
+  persistSave();
+}
 let audioCtx = null;
 const SFX = { master: null, noise: null, lastAt: Object.create(null), voices: 0 };
 
@@ -3824,6 +3862,11 @@ function buildLobby() {
     });
   }
   updateStageInfo();
+  const rb = $('resumeRunBtn'), run = loadRun();
+  if (rb) {
+    rb.classList.toggle('hidden', !run);
+    if (run) { const st = STAGE_BY_ID[run.stageId]; rb.innerHTML = `▶ 이어하기<small>${st.name} · ${run.roomIdx + 1}/${run.rooms.length}번째 방 · Lv ${run.level || 1}</small>`; }
+  }
   updateHud();
 }
 function updateStageInfo() {
@@ -4406,7 +4449,7 @@ function buildSpecialCenter(type) {
   Room.group.add(g);
 }
 
-function startStage(stageId) {
+function startStage(stageId, resume) {
   unlockAudio();
   sfx('tap');
   const stage = STAGE_BY_ID[stageId] || STAGES[0];
@@ -4420,17 +4463,25 @@ function startStage(stageId) {
   Game.hp = 0; Game.maxHp = 0; Game.shield = 0; Game.shieldTimer = 0;
   Game.meteorT = 1.2; Game.hazardTickT = 0; Game.hazardSlow = 1;
   Game.rooms = makeRoomPlan(stage);
+  if (resume) {   // 저장해 둔 판 이어하기
+    Game.rooms = resume.rooms;
+    Game.perkLv = Object.assign({}, resume.perkLv || {});
+    Game.boons = Object.assign({ hpMul: 1, atkMul: 1, revive: 0 }, resume.boons || {});
+    ['level', 'exp', 'expNeed', 'pendingLv', 'runPts', 'kills', 'roomsCleared', 'damageDealt', 'burstCharge'].forEach(k => { if (typeof resume[k] === 'number' && isFinite(resume[k])) Game[k] = resume[k]; });
+    Game.burstReady = Game.burstCharge >= 100;
+  }
   Game.runStart = Game.time;
   Game.lastDirX = 0; Game.lastDirZ = -1;
   Game.heroYaw = Math.PI;      // 방 입구(남쪽)에서 북쪽을 바라보고 시작
   hideAllOverlays();
   ensureHeroMesh();
   recalc();
-  Game.hp = Game.maxHp;
+  Game.hp = resume && resume.hp > 0 ? Math.min(Game.maxHp, Math.max(1, resume.hp)) : Game.maxHp;
   Game.shield = Game.shieldMax > 0 ? Game.shieldMax : 0;
   Game.mode = 'playing';
   fadeIn();
-  enterRoom(0, true);
+  enterRoom(resume ? resume.roomIdx : 0, true);
+  if (resume) showBanner(`이어하기 · ${Game.roomIdx + 1}번째 방부터`, 2200);
   updateSkillStrip();
   updateHud();
   updateActionBtns();
@@ -4446,6 +4497,7 @@ function enterRoom(idx, first) {
   Game.eventShown = false;
   Game.eventPendingAt = 0;
   Game.pendingWave = null;
+  saveRun();
   clearGameEntities();
   buildRoom(Game.stage, idx);
   const hint = $('portalHint'); if (hint) hint.classList.add('hidden');
@@ -5953,6 +6005,7 @@ function stageClear() {
   if (!Save.clearedStages.includes(stage.id)) Save.clearedStages.push(stage.id);
   Save.unlockedStage = Math.max(Save.unlockedStage, Math.min(TOTAL_STAGES, stage.id + 1));
   persistSave();
+  clearRun();
   Game.inRun = false;
   Game.lastClearPts = earned;
   sfx('clear');
@@ -5964,6 +6017,7 @@ function stageFailed() {
   Save.points += bonus;
   Save.runs++;
   persistSave();
+  clearRun();
   Game.inRun = false;
   sfx('fail');
   showResult(false, { pts: bonus });
@@ -6249,6 +6303,20 @@ $('startStageBtn').addEventListener('click', () => {
   unlockAudio();
   const id = parseInt($('stageSelect').value, 10) || 1;
   startStage(id);
+});
+$('resumeRunBtn').addEventListener('click', () => {
+  unlockAudio();
+  const run = loadRun();
+  if (run) startStage(run.stageId, run); else buildLobby();
+});
+$('saveCodeBtn').addEventListener('click', () => {
+  sfx('tap');
+  const mine = exportSaveCode();
+  const got = window.prompt('💾 저장 코드\n\n이 코드를 복사해 두면 다른 기기·브라우저에서 이어서 할 수 있어요.\n다른 기기의 코드를 불러오려면 칸을 지우고 그 코드를 붙여넣은 뒤 확인을 누르세요.', mine);
+  if (got == null || got.trim() === mine) return;
+  if (!window.confirm('이 코드로 불러올까요? 지금 기기의 진행(포인트·장비·스테이지)은 코드 내용으로 바뀌어요.')) return;
+  try { importSaveCode(got); clearRun(); buildLobby(); toast('저장 코드를 불러왔어요!'); }
+  catch (e) { toast('불러오지 못했어요: ' + e.message); }
 });
 $('openShopFromStart').addEventListener('click', () => { unlockAudio(); openShop('gear'); });
 $('openTalentFromStart').addEventListener('click', () => { unlockAudio(); openShop('talent'); });
