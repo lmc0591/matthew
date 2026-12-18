@@ -2848,7 +2848,7 @@ function makeArcherMesh(starterColor, weaponId) {
   nGlow.position.z = 0.42;
   nocked.add(nGlow);
   nocked.position.set(0, 0, 0.02);
-  nocked.rotation.y = Math.PI;   // 화살은 북쪽(적 방향)을 향한다
+  nocked.rotation.y = 0;        // 화살은 몸의 정면(+Z = 조준 방향)을 향한다
   nocked.visible = false;
   bow.add(nocked);
   rig.nocked = nocked;
@@ -3359,7 +3359,7 @@ const Game = {
   stage: null, stageId: 1, rooms: [], roomIdx: 0, roomType: 'battle', roomSpecial: null,
   portalOpen: false, transitioning: false, eventShown: false, eventPendingAt: 0,
   time: 0, runStart: 0, inRun: false, god: false,
-  px: 0, pz: ROOM.hl - 1.05, moveX: 0, moveZ: 0, moving: false, walkT: 0, lastDirX: 0, lastDirZ: -1,
+  px: 0, pz: ROOM.hl - 1.05, moveX: 0, moveZ: 0, moving: false, walkT: 0, lastDirX: 0, lastDirZ: -1, heroYaw: 0,
   camX: 0, camZ: 7.3,
   hp: 100, maxHp: 100, shield: 0, shieldMax: 0, shieldTimer: 0, invuln: 0,
   level: 1, exp: 0, expNeed: 10, pendingLv: 0, perkLv: {}, boons: { hpMul: 1, atkMul: 1, revive: 0 },
@@ -4011,6 +4011,8 @@ function ensureHeroMesh() {
   mesh.userData.isHero = true;
   scene.add(mesh);
   Game.heroMesh = mesh;
+  mesh.rotation.order = 'YXZ';
+  mesh.rotation.y = Game.heroYaw;
   Game.playerMesh = mesh;      // part-hero.js 의 얼굴 텍스처 갱신용 별칭
   Game.heroWeapon = weaponId;
   Game.rig = mesh.userData.rig;
@@ -4109,6 +4111,7 @@ function startStage(stageId) {
   Game.rooms = makeRoomPlan(stage);
   Game.runStart = Game.time;
   Game.lastDirX = 0; Game.lastDirZ = -1;
+  Game.heroYaw = Math.PI;      // 방 입구(남쪽)에서 북쪽을 바라보고 시작
   hideAllOverlays();
   ensureHeroMesh();
   recalc();
@@ -4867,8 +4870,33 @@ function updateHeroVisual(dt) {
   Game.walkT += dt * (run ? 11 : 2.4);
   const bob = run ? Math.abs(Math.sin(Game.walkT)) * 0.07 : Math.sin(Game.time * 2.2) * 0.02;
   h.position.y = (Game.dashT > 0 ? 0.14 : bob);
-  h.rotation.z = lerp(h.rotation.z, -Game.moveX * 0.16, Math.min(1, dt * 12));
-  h.rotation.x = lerp(h.rotation.x, Game.moveZ * 0.10, Math.min(1, dt * 12));
+  // ── 몸 전체 방향(yaw) ── 대시·이동 중에는 이동 방향, 멈춰서 쏠 때는 가장 가까운 적 조준 방향
+  // 모델의 정면은 +Z(얼굴·가슴 장식이 +Z)이고, 발사 각도도 atan2(dx, dz) 기준이라
+  // 회전.y = atan2(방향x, 방향z) 로 돌리면 몸·활·화살이 모두 같은 방향을 본다.
+  let targetYaw = Game.heroYaw || 0;
+  if (Game.dashT > 0 && (Math.abs(Game.dashDX) + Math.abs(Game.dashDZ) > 0.01)) {
+    targetYaw = Math.atan2(Game.dashDX, Game.dashDZ);
+  } else if (Game.moving) {
+    targetYaw = Math.atan2(Game.moveX, Game.moveZ);
+  } else if (Game.mode === 'playing') {
+    const foe = nearestEnemy(Game.px, Game.pz);
+    if (foe) targetYaw = Math.atan2(foe.x - Game.px, foe.z - Game.pz);
+    else if (Math.hypot(Game.lastDirX, Game.lastDirZ) > 0.01) targetYaw = Math.atan2(Game.lastDirX, Game.lastDirZ);
+  }
+  let dYaw = targetYaw - Game.heroYaw;
+  while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+  while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+  Game.heroYaw += dYaw * Math.min(1, dt * ((Game.moving || Game.dashT > 0) ? 16 : 12));
+  if (Game.heroYaw > Math.PI) Game.heroYaw -= Math.PI * 2;
+  if (Game.heroYaw < -Math.PI) Game.heroYaw += Math.PI * 2;
+  h.rotation.order = 'YXZ';
+  h.rotation.y = Game.heroYaw;
+  // 이동 기울기는 몸의 정면 기준 로컬 축으로 계산 (yaw가 걸려도 좌우로 넘어지지 않게)
+  const yawC = Math.cos(Game.heroYaw), yawS = Math.sin(Game.heroYaw);
+  const fwdAmt = Game.moveX * yawS + Game.moveZ * yawC;
+  const sideAmt = Game.moveX * yawC - Game.moveZ * yawS;
+  h.rotation.z = lerp(h.rotation.z, -sideAmt * 0.16, Math.min(1, dt * 12));
+  h.rotation.x = lerp(h.rotation.x, fwdAmt * 0.10, Math.min(1, dt * 12));
   if (rig.legL) rig.legL.rotation.x = Math.sin(Game.walkT) * 0.55 * run;
   if (rig.legR) rig.legR.rotation.x = -Math.sin(Game.walkT) * 0.55 * run;
   if (rig.bowArm) rig.bowArm.rotation.x = lerp(rig.bowArm.rotation.x, Game.shotAnim > 0 ? -0.55 : (Math.sin(Game.walkT) * 0.26 * run), Math.min(1, dt * 18));
@@ -4876,7 +4904,7 @@ function updateHeroVisual(dt) {
   if (rig.nocked) rig.nocked.visible = Game.shotAnim > 0.02;
   if (rig.gears) rig.gears.forEach((gz, gi) => { gz.rotation.z += dt * (Game.shotAnim > 0 ? 16 : 2.4) * (gi ? -1 : 1); });
   if (rig.cape) rig.cape.rotation.x = 0.10 + (run ? 0.28 : 0) + Math.sin(Game.time * 3) * 0.03;
-  if (rig.head) rig.head.rotation.z = lerp(rig.head.rotation.z, Game.moveX * 0.08, Math.min(1, dt * 10));
+  if (rig.head) rig.head.rotation.z = lerp(rig.head.rotation.z, sideAmt * 0.08, Math.min(1, dt * 10));
   // 무적 깜빡임
   h.visible = true;
   // 오라/보호막
@@ -5295,7 +5323,8 @@ function prepareLobbyScene() {
   buildRoom(Game.stage, 0);
   Game.px = 0; Game.pz = 0.9; Game.moveX = 0; Game.moveZ = 0; Game.moving = false;
   ensureHeroMesh();
-  if (Game.heroMesh) { Game.heroMesh.position.set(Game.px, 0, Game.pz); Game.heroMesh.rotation.set(0, 0, 0); Game.heroMesh.visible = true; }
+  if (Game.heroMesh) { Game.heroMesh.position.set(Game.px, 0, Game.pz); Game.heroMesh.rotation.order = 'YXZ'; Game.heroMesh.rotation.set(0, 0, 0); Game.heroMesh.visible = true; }
+  Game.heroYaw = 0;            // 로비에서는 카메라 쪽(정면)을 바라본다
   Game.camX = 0;
   Game.camZ = clamp(Game.pz + CAM_FOLLOW_Z, -ROOM.hl + CAM_Z_MIN_OFF, ROOM.hl + 2.4);
   updateHeroVisual(0.016);
@@ -5511,7 +5540,7 @@ function startBdayVideo() {
     const cap = $('bdayCaption');
     if (cap) {
       if (el < 2.4) cap.textContent = '♪ 생일 축하합니다, 사랑하는 매튜! ♪';
-      else if (el < 5.2) cap.textContent = '매튜가 매튜의 모험 전설의 아처가 되었어요!';
+      else if (el < 5.2) cap.textContent = '전설의 아처가 되어 모험을 떠나요!';
       else cap.textContent = '멈추면 자동 사격! 방을 클리어하고 북쪽 포탈로 나아가요!';
     }
     bdayAnimId = requestAnimationFrame(render);
