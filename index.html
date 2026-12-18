@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1622">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>매튜의 모험</title>
 <script>
 /* 실행 중 오류를 모아 두는 진단용 훅 (검증용) */
@@ -457,7 +457,14 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 </div>
 
 <script type="module">
-import * as THREE from 'https://esm.sh/three@0.170.0';
+let THREE = null;
+try {
+  const mod = await import('https://esm.sh/three@0.170.0');
+  THREE = mod && mod.default ? mod.default : mod;
+} catch (err) {
+  THREE = null;
+}
+let HAS_GL = false;
 'use strict';
 /* =========================================================================
    세이브 — 기존 저장(mcb_archero_v3/save)과 호환되게 필드를 보강해 마이그레이션
@@ -1389,16 +1396,26 @@ function dist2(ax, az, bx, bz) { const dx = ax - bx, dz = az - bz; return dx * d
    Three.js 무대 — 매튜의 모험 세로형 던전 방
    ========================================================================= */
 const canvas = document.getElementById('sceneCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, 9 / 16, 0.1, 100);
-camera.position.set(0, 9.7, 7.3);
-camera.lookAt(0, 0.2, 0.0);
+let renderer = null, scene = null, camera = null;
+if (THREE && canvas) {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.16;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(50, 9 / 16, 0.1, 100);
+    camera.position.set(0, 9.7, 7.3);
+    camera.lookAt(0, 0.2, 0.0);
+    HAS_GL = true;
+  } catch (glErr) {
+    renderer = null;
+    scene = null;
+    camera = null;
+    HAS_GL = false;
+  }
+}
 
 /* 방 크기 — 넓고 긴 방 (x: 좌우 ±hw, z: 북쪽 -hl ~ 남쪽 +hl) */
 const ROOM = { hw: 3.3, hl: 9.6, wallH: 1.15, wallT: 0.42 };
@@ -1412,10 +1429,17 @@ function resizeRenderer() {
   const r = host.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width));
   const h = Math.max(1, Math.round(r.height));
-  renderer.setSize(w, h, false);
   viewW = w; viewH = h;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  if (renderer && camera) {
+    try {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    } catch (e) {}
+  } else if (canvas) {
+    canvas.width = w;
+    canvas.height = h;
+  }
 }
 window.addEventListener('resize', resizeRenderer);
 
@@ -1698,7 +1722,7 @@ let lights = null;
 const Room = { group: null, portal: null, gate: null, portalRing: null, portalDisc: null, portalLight: null, hazards: [], obstacles: [], torchFlames: [], flameLights: [], biome: null, cfg: null, portalOpen: false, portalT: 0 };
 
 function initLights() {
-  if (lights) return;
+  if (!HAS_GL || !scene || lights) return;
   lights = {};
   lights.hemi = new THREE.HemisphereLight(0xd6f0ff, 0x4a3b2a, 1.25);
   scene.add(lights.hemi);
@@ -1741,6 +1765,7 @@ function addShadowBlob(parent, size, opacity) {
 
 function buildRoom(cfg, roomIdx) {
   clearRoom3D();
+  if (!HAS_GL || !scene) return;
   initLights();
   const b = BIOME_BY_KEY[cfg.biome] || BIOMES[0];
   Room.biome = b;
@@ -2883,10 +2908,14 @@ function makeArcherMesh(starterColor, weaponId) {
 /* =========================================================================
    몬스터 · 보스 · 펫 · 수호검 · 화살 · 이펙트
    ========================================================================= */
-const _proj = new THREE.Vector3();
 function projectToScreen(x, y, z) {
-  _proj.set(x, y, z).project(camera);
-  return { x: (_proj.x * 0.5 + 0.5) * viewW, y: (-_proj.y * 0.5 + 0.5) * viewH };
+  if (HAS_GL && THREE && camera) {
+    const p = new THREE.Vector3(x, y, z).project(camera);
+    return { x: (p.x * 0.5 + 0.5) * viewW, y: (-p.y * 0.5 + 0.5) * viewH };
+  }
+  const nx = clamp((x / (ROOM.hw * 2)) + 0.5, 0.1, 0.9);
+  const nz = clamp(((z + ROOM.hl) / (ROOM.hl * 2)) * 0.72 + 0.18, 0.14, 0.86);
+  return { x: nx * viewW, y: nz * viewH - (y || 0) * 14 };
 }
 
 function part(geo, mat, sx, sy, sz, x, y, z) {
@@ -4025,6 +4054,7 @@ function fadeIn() { const f = $('fade'); if (!f) return; f.style.transitionDurat
 
 function ensureHeroMesh() {
   const weaponId = Save.equippedGear.weapon || 'bow_wood';
+  if (!HAS_GL || !scene) return;
   if (Game.heroMesh && Game.heroWeapon === weaponId) return;
   if (Game.heroMesh) {
     scene.remove(Game.heroMesh);
@@ -4225,6 +4255,7 @@ function spawnRoomEnemies(stage, idx) {
 
 function spawnEnemy(kind, x, z, opts = {}) {
   const mob = MOB_BY_KIND[kind] || MONSTERS[0];
+  if (!HAS_GL || !scene) return null;
   const stage = Game.stage;
   const elite = !!opts.elite;
   const hp = Math.round(stage.enemyHp * mob.hpMul * (elite ? 2.4 : 1));
@@ -4256,6 +4287,7 @@ function spawnEnemy(kind, x, z, opts = {}) {
 }
 
 function spawnBoss() {
+  if (!HAS_GL || !scene) return null;
   const stage = Game.stage;
   const isDragon = stage.boss;
   const names = {
@@ -4515,6 +4547,7 @@ function chainLightning(from, count, dmg) {
 /* ---------- 화살/탄 ---------- */
 function spawnPlayerArrow(ang, dmg, opts = {}) {
   const dx = Math.sin(ang), dz = Math.cos(ang);
+  if (!HAS_GL || !scene) return;
   const style = opts.style || (P('godArrow') ? 'cyan' : 'gold');
   const mesh = acquireArrow(style);
   const ox = opts.ox != null ? opts.ox : Game.px, oz = opts.oz != null ? opts.oz : Game.pz;
@@ -4531,6 +4564,7 @@ function spawnPlayerArrow(ang, dmg, opts = {}) {
 }
 function spawnEnemyBullet(x, z, dx, dz, speed, dmg, style = 'purple', radius = 0.16) {
   const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+  if (!HAS_GL || !scene) return;
   const mesh = acquireBullet(style);
   mesh.position.set(x, 0.78, z);
   Game.bullets.push({ mesh, x, z, dx, dz, speed, dmg, radius, life: 4.5, style });
@@ -4620,6 +4654,7 @@ function updateBullets(dt) {
   }
 }
 function spawnGem(x, z, exp) {
+  if (!HAS_GL || !scene) return;
   const sp = makeGlow('#7fe6ff', 0.36, 0.95);
   sp.position.set(x, 0.6, z);
   scene.add(sp);
@@ -4699,7 +4734,7 @@ function playerFire() {
 }
 let orbAngle = 0;
 function syncCompanions() {
-  if (!Game.heroMesh) return;
+  if (!HAS_GL || !scene || !Game.heroMesh) return;
   const n = P('orb');
   if (!Game.orbGroup) { Game.orbGroup = new THREE.Group(); scene.add(Game.orbGroup); }
   while (Game.orbs.length < n) {
@@ -5688,7 +5723,44 @@ function tick(now) {
     if (Game.heroMesh && Game.mode === 'lobby') updateHeroVisual(dt);
   }
   updateFloatingUI();
-  renderer.render(scene, camera);
+  if (HAS_GL && renderer && scene && camera) {
+    try { renderer.render(scene, camera); } catch (e) {}
+  } else if (canvas) {
+    const ctx2 = canvas.getContext('2d');
+    if (ctx2) {
+      if (canvas.width !== viewW || canvas.height !== viewH) {
+        canvas.width = Math.max(1, viewW);
+        canvas.height = Math.max(1, viewH);
+      }
+      ctx2.fillStyle = '#0d2234';
+      ctx2.fillRect(0, 0, canvas.width, canvas.height);
+      const padX = Math.max(24, canvas.width * 0.14);
+      const padY = Math.max(86, canvas.height * 0.16);
+      const boxW = Math.max(120, canvas.width - padX * 2);
+      const boxH = Math.max(140, canvas.height - padY * 1.4);
+      ctx2.strokeStyle = 'rgba(255,209,102,0.35)';
+      ctx2.lineWidth = 2;
+      ctx2.strokeRect(padX, padY, boxW, boxH);
+      const to2D = (wx, wz) => ({
+        x: padX + ((wx / ROOM.hw) * 0.5 + 0.5) * boxW,
+        y: padY + ((wz / ROOM.hl) * 0.5 + 0.5) * boxH
+      });
+      Room.obstacles.forEach(o => {
+        const pt = to2D(o.x, o.z);
+        ctx2.fillStyle = '#5c7288';
+        ctx2.fillRect(pt.x - 12, pt.y - 12, 24, 24);
+      });
+      Game.enemies.forEach(e => {
+        if (!e.alive) return;
+        const pt = to2D(e.x, e.z);
+        ctx2.fillStyle = e.isBoss ? '#ff5c5c' : '#ff9f5a';
+        ctx2.beginPath(); ctx2.arc(pt.x, pt.y, e.isBoss ? 16 : 11, 0, Math.PI * 2); ctx2.fill();
+      });
+      const hpPt = to2D(Game.px, Game.pz);
+      ctx2.fillStyle = '#63d98a';
+      ctx2.beginPath(); ctx2.arc(hpPt.x, hpPt.y, 12, 0, Math.PI * 2); ctx2.fill();
+    }
+  }
 }
 
 /* ---------- 시작 ---------- */
